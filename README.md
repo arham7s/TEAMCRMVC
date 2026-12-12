@@ -1,0 +1,50 @@
+# VCats Deal Desk (v2.0)
+
+The Venture Catalysts team CRM: Arham (Admin), Reshma, Raunak, Kevin and Hargun.
+
+v2.0 is rebuilt on the **VC WorkLog** codebase, so the team gets every WorkLog feature, with a team layer on top.
+
+## Team layer (new in Deal Desk)
+- **Sign-in and roles.** Admin, Member or Viewer. Every record remembers who added it and who last changed it.
+  Viewers can see everything but can't change anything.
+- **Ideas.** The Ideas tracker workbook, with its Inbound and Mails tabs, the same columns and the same dropdowns.
+  - Edit any cell in place.
+  - Paste rows from Excel, or import or export the whole workbook (both tabs at once).
+  - Future dates are flagged.
+  - **Pipeline** creates the deal. Passing asks for a reason.
+- **IC.** Every deal at IC:
+  - IC date, presenter and amount
+  - Pre-IC and Post-IC notes and files
+  - a 10-point due-diligence checklist
+  - votes that stay hidden until you vote
+  - conditions, and the decision (Approve, Defer or Not approved, admin only), which moves the deal's stage
+- **Action items.** The WorkLog reminders, made shared.
+  - Assign an item to a teammate; they get notified.
+  - **Remind** nudges them; you're told when they finish.
+  - Three tabs: **Mine**, **Assigned by me** and **Team**.
+  - Due-time alerts go only to the person the item is assigned to.
+- **Comments.** On every deal (Comments tab) and on IC cards. Type `@` to mention someone.
+- **Notifications bell.** Shows items given to you, nudges, @mentions, deals moving to IC, IC decisions, and items falling due.
+- **Team page.** Each person's open and overdue items, plus calls, outreach, ideas and comments this week. Admins add people, set emails and roles, reset passwords and remove people.
+- **Today.** A team strip: new ideas this week, deals at IC (with how many still need your vote), your action items and unread notifications.
+- **Evaluations.** A **Summary** view with the key numbers, answers by section, and **Still to ask**, which you can copy as founder questions.
+- **Activity.** Shows who logged each entry. Filter by person.
+- **Themes.** Your theme is saved on your own device.
+
+## From VC WorkLog (all kept)
+- Map: a mind map and a graph of companies.
+- Collapsible cards and filters, multi-select sector filter, saved views, deal table, next step and last touch.
+- Pre-call brief and founder brief, wrap-up, compare, IC one-pager, PDF reports.
+- Templates library, Files with folders and in-app previews (Excel, Word, PDF and PowerPoint), pitch decks.
+- Notes: pinned, flip cards, tagged to companies.
+- Reminders: natural-language dates, paste a whole list at once.
+- Weekly and monthly summaries, analytics, weekly digest, morning brief.
+- Outreach Sheet with events, founders directory, duplicate merge, custom fields, quick-add bookmarklet, ⌘K search.
+
+## Run
+`npm install`, then `npm run dev`. Without Firebase settings, data stays in the browser.
+
+See [DEPLOY.md](DEPLOY.md) for GitHub, Firebase and Vercel setup.
+
+## Data
+The repo ships with **no real data**. Import the Ideas tracker and evaluation sheets from inside the app. **Explore with sample data** loads made-up companies only.

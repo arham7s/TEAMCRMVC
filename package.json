@@ -1,0 +1,42 @@
+{
+  "name": "vcats-deal-desk",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && tsc -p api/tsconfig.json && vite build",
+    "build:artifact": "tsc --noEmit && vite build --mode artifact && node scripts/to-artifact.mjs",
+    "typecheck": "tsc --noEmit && tsc -p api/tsconfig.json",
+    "dev:emulator": "vite --mode emulator",
+    "emulator": "npx -y firebase-tools@13 emulators:start --only auth,firestore --project demo-vcats-deal-desk",
+    "test:merge": "esbuild tests/merge.test.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/merge.test.mjs --log-level=error && node node_modules/.cache/merge.test.mjs",
+    "rules": "npx -y firebase-tools@13 deploy --only firestore:rules",
+    "build:preview": "tsc --noEmit && vite build --mode artifact",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@types/d3-force": "^3.0.10",
+    "d3-force": "^3.0.1",
+    "firebase": "^11.10.0",
+    "jspdf": "^2.5.2",
+    "jspdf-autotable": "^3.8.4",
+    "jszip": "3.10.1",
+    "pdfjs-dist": "5.7.284",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.4",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "playwright-core": "^1.63.0",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11",
+    "vite-plugin-singlefile": "^2.0.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

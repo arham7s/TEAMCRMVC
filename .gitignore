@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-artifact/
+.env
+dist-webtest/
+tests/fixtures/other-app-export.xlsx
+tests/fixtures/heir.xlsx
+dist-artifact
+shots

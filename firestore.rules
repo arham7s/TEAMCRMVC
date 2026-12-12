@@ -1,0 +1,23 @@
+rules_version = '2';
+// VCats Deal Desk: the whole team shares one workspace, workspaces/vcats/…
+// Only verified Google accounts on the list below can read or write it.
+// Keep this list in step with Settings → Team (emails). Deploy with: npm run rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function onTeam() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'arham@venturecatalysts.co.in'
+          // add each teammate's email here, e.g. , 'kevin@venturecatalysts.co.in'
+        ];
+    }
+    match /workspaces/{ws}/{document=**} {
+      allow read, write: if onTeam();
+    }
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
