@@ -8,7 +8,7 @@ export class GoogleAuthProvider { setCustomParameters() {} }
 export const getAuth = () => ({});
 export function onAuthStateChanged(_a: unknown, fn: (u: User | null) => void) { w.__fbListeners!.push(fn); setTimeout(() => fn(w.__fbUser ?? null), 10); return () => {}; }
 export async function signInWithPopup() {
-  const email = w.__fbSignInEmail ?? "arhamshahwork@gmail.com";
+  const email = w.__fbSignInEmail ?? "member@example.com";
   w.__fbUser = { uid: "uid_" + email.split("@")[0], email, displayName: "Arham" };
   sessionStorage.setItem("fakeUser", JSON.stringify(w.__fbUser)); emit();
 }

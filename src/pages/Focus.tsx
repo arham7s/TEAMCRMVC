@@ -9,8 +9,8 @@ import { MessageComposer } from "../ui/MessageComposer";
 import { Icon } from "../ui/Icon";
 import { IS_WEB } from "../data/web";
 
-const SNOOZE_KEY = "vcworklog.snooze";
-const DONE_KEY = "vcworklog.focusDone";
+const SNOOZE_KEY = "dealdesk.snooze";
+const DONE_KEY = "dealdesk.focusDone";
 function readJSON<T>(k: string, fallback: T): T { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch { return fallback; } }
 function writeJSON(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } }
 

@@ -231,7 +231,7 @@ export function guessKind(ev: CalEvent): { kind: EntryKind; meetingType?: "intro
   return { kind: "calls" };
 }
 
-const HIDDEN_KEY = "vcworklog.calHidden";
+const HIDDEN_KEY = "dealdesk.calHidden";
 export function hiddenEvents(): Set<string> {
   try { return new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY) || "[]")); } catch { return new Set(); }
 }

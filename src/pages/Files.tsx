@@ -52,8 +52,8 @@ export function FilesPanel({ companyId, global }: { companyId?: string; global?:
   useEffect(() => { if (global && ui.route.q !== undefined) { setQ(ui.route.q); setFolderState("all"); } }, [ui.route.q, ui.route.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
   const [dragging, setDragging] = useState(false);
   // CHANGED: folders (Files page only). "all" | "unfiled" | folder id; remembered on this device.
-  const [folder, setFolderState] = useState<string>(() => { try { return (global && localStorage.getItem("vcworklog.folder")) || "all"; } catch { return "all"; } });
-  const setFolder = (v: string) => { setFolderState(v); setSelected(new Set()); try { localStorage.setItem("vcworklog.folder", v); } catch { /* ignore */ } };
+  const [folder, setFolderState] = useState<string>(() => { try { return (global && localStorage.getItem("dealdesk.folder")) || "all"; } catch { return "all"; } });
+  const setFolder = (v: string) => { setFolderState(v); setSelected(new Set()); try { localStorage.setItem("dealdesk.folder", v); } catch { /* ignore */ } };
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [dropOn, setDropOn] = useState<string | null>(null);
   const folders = useMemo(() => Object.values(data.folders ?? {}).sort((a, b) => a.name.localeCompare(b.name)), [data.folders]);

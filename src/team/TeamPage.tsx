@@ -83,7 +83,7 @@ export function TeamPage() {
                   <summary>Manage</summary>
                   <div className="stack sm" style={{ marginTop: 8 }}>
                     <label className="field"><span className="field-label">Name</span><input className="input sm" defaultValue={m.name} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== m.name && void save(m, { name: e.target.value.trim() })} /></label>
-                    <label className="field"><span className="field-label">Email {IS_WEB ? "(their Google sign-in)" : "(used when the app is hosted)"}</span><input className="input sm" type="email" defaultValue={m.email ?? ""} placeholder="name@venturecatalysts.co.in" onBlur={(e) => e.target.value.trim() !== (m.email ?? "") && void save(m, { email: e.target.value.trim() })} /></label>
+                    <label className="field"><span className="field-label">Email {IS_WEB ? "(their Google sign-in)" : "(used when the app is hosted)"}</span><input className="input sm" type="email" defaultValue={m.email ?? ""} placeholder="name@company.com" onBlur={(e) => e.target.value.trim() !== (m.email ?? "") && void save(m, { email: e.target.value.trim() })} /></label>
                     <label className="field"><span className="field-label">Role</span>
                       <select className="select sm" value={m.role} disabled={m.id === team.me.id} onChange={(e) => void save(m, { role: e.target.value as Role })}>
                         {(["admin", "member", "viewer"] as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}

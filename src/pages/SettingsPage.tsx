@@ -317,7 +317,7 @@ function CustomFieldsSettings() {
 function BookmarkletSettings() {
   const ref = useRef<HTMLAnchorElement>(null);
   const ui = useUI();
-  const code = bookmarkletCode(window.location.origin);
+  const code = bookmarkletCode(window.location.origin + import.meta.env.BASE_URL.replace(/\/$/, ""));
   // React won't render javascript: links, so set it on the element directly.
   useEffect(() => { ref.current?.setAttribute("href", code); }, [code]);
   return (

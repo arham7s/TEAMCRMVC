@@ -18,7 +18,7 @@ export interface Draft {
   base?: DailyLog | null;
 }
 
-const draftKey = (d: ISODate) => `vcworklog.draft.${d}`;
+const draftKey = (d: ISODate) => `dealdesk.draft.${d}`;
 const readDraft = (d: ISODate): Draft | null => {
   try { const s = localStorage.getItem(draftKey(d)); return s ? JSON.parse(s) : null; } catch { return null; }
 };

@@ -14,7 +14,7 @@ const LANES: { value: Lane; title: string; hint: string }[] = [
 
 type CardProps = Parameters<typeof ProspectBoard>[0];
 
-const OPEN_KEY = "vcworklog.sectorOpen";
+const OPEN_KEY = "dealdesk.sectorOpen";
 function readOpen(): Record<string, boolean> { try { return JSON.parse(localStorage.getItem(OPEN_KEY) || "{}"); } catch { return {}; } }
 
 /**
@@ -236,7 +236,7 @@ export function EditProspectModal({ p, onClose, onSave, title, saveLabel }: { p:
 
 /* ------------------------------------------------------------ NEW: events */
 
-const EVENT_OPEN_KEY = "vcworklog.eventOpen";
+const EVENT_OPEN_KEY = "dealdesk.eventOpen";
 function readEventOpen(): Record<string, boolean> { try { return JSON.parse(localStorage.getItem(EVENT_OPEN_KEY) || "{}"); } catch { return {}; } }
 
 /**

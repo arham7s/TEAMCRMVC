@@ -7,7 +7,7 @@ import lotus from "../assets/lotus.png";
 type FB = typeof import("../data/firebase");
 type U = { uid: string; email: string | null; displayName: string | null };
 
-const LAST_KEY = "vcworklog.lastAccount";
+const LAST_KEY = "dealdesk.lastAccount";
 function readLast(): { email: string; name?: string } | null {
   try { const v = localStorage.getItem(LAST_KEY); return v ? JSON.parse(v) : null; } catch { return null; }
 }

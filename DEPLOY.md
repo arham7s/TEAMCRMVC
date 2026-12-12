@@ -52,3 +52,19 @@ Then:
 - `npm run build`: hosted web app, output in `dist/`.
 - `npm run build:preview`: single-file preview, output in `dist-artifact/index.html`.
 - `npm run smoke`: browser check of the team features (36 checks). Needs `/usr/bin/google-chrome`.
+
+## GitHub Pages (current setup)
+The repo `arham7s/TEAMCRMVC` builds and publishes itself on every push to `main`, using `.github/workflows/pages.yml`.
+- Site: https://arham7s.github.io/TEAMCRMVC/
+- After a push, the update is live in about 2 minutes. Refresh the page to get it.
+- **Without Firebase variables, data stays in each person's browser.** It isn't shared with the team. It also lives in that browser's storage for `arham7s.github.io`, which is capped at about 5 MB and shared with your other Pages sites.
+- **To share one database with the team,** add the Firebase values as repository **Variables**:
+  - `VITE_FIREBASE_API_KEY`
+  - `VITE_FIREBASE_AUTH_DOMAIN`
+  - `VITE_FIREBASE_PROJECT_ID`
+  - `VITE_FIREBASE_APP_ID`
+  - `VITE_ALLOWED_EMAILS`
+  - `VITE_ADMIN_EMAIL`
+
+  Then add `arham7s.github.io` to Firebase's **Authorized domains**, and re-run the workflow.
+- Google Calendar sync needs the `/api` server functions, which Pages can't run. It stays off on Pages.

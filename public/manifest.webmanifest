@@ -1,25 +1,25 @@
 {
   "name": "VCats Deal Desk",
   "short_name": "Deal Desk",
-  "description": "Deal sourcing work log",
-  "start_url": "/",
-  "scope": "/",
+  "description": "Venture Catalysts team deal desk",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#faf8f8",
   "theme_color": "#c02030",
   "icons": [
     {
-      "src": "/icon-192.png",
+      "src": "icon-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/icon-512.png",
+      "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "/icon-maskable-512.png",
+      "src": "icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -29,10 +29,10 @@
     {
       "name": "Log a call",
       "short_name": "Log call",
-      "url": "/?quick=call",
+      "url": "./?quick=call",
       "icons": [
         {
-          "src": "/icon-192.png",
+          "src": "icon-192.png",
           "sizes": "192x192"
         }
       ]
@@ -40,10 +40,10 @@
     {
       "name": "Add a company",
       "short_name": "Add company",
-      "url": "/?add=1#companies",
+      "url": "./?add=1#companies",
       "icons": [
         {
-          "src": "/icon-192.png",
+          "src": "icon-192.png",
           "sizes": "192x192"
         }
       ]

@@ -26,10 +26,10 @@ export function PipelinePage() {
   const rows = useMemo(() => dealRows(data), [data]);
   const views = data.settings.savedViews ?? DEFAULT_VIEWS;
   const fields = data.settings.customFields ?? [];
-  const [activeId, setActiveId] = useState<string>(() => { try { return localStorage.getItem("vcworklog.pipeView") || "all"; } catch { return "all"; } });
+  const [activeId, setActiveId] = useState<string>(() => { try { return localStorage.getItem("dealdesk.pipeView") || "all"; } catch { return "all"; } });
   const saved = views.find((v) => v.id === activeId);
   const [f, setF] = useState<SavedView>(saved ?? EMPTY_VIEW);
-  const [mode, setMode] = useState<Mode>(() => { try { return (localStorage.getItem("vcworklog.pipeMode") as Mode) || "board"; } catch { return "board"; } });
+  const [mode, setMode] = useState<Mode>(() => { try { return (localStorage.getItem("dealdesk.pipeMode") as Mode) || "board"; } catch { return "board"; } });
   const [showClosed, setShowClosed] = useState(true);
   const [preview, setPreview] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
@@ -41,9 +41,9 @@ export function PipelinePage() {
   const pickView = (v: SavedView | null) => {
     const nv = v ?? EMPTY_VIEW;
     setActiveId(nv.id); setF(nv);
-    try { localStorage.setItem("vcworklog.pipeView", nv.id); } catch { /* ignore */ }
+    try { localStorage.setItem("dealdesk.pipeView", nv.id); } catch { /* ignore */ }
   };
-  const pickMode = (m: Mode) => { setMode(m); try { localStorage.setItem("vcworklog.pipeMode", m); } catch { /* ignore */ } };
+  const pickMode = (m: Mode) => { setMode(m); try { localStorage.setItem("dealdesk.pipeMode", m); } catch { /* ignore */ } };
   const dirty = strip(f) !== strip(saved ?? EMPTY_VIEW);
   const setViews = (list: SavedView[]) => saveSettings({ ...data.settings, savedViews: list });
   const saveAs = async (name: string) => {

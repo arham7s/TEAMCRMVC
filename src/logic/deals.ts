@@ -224,7 +224,7 @@ export function sameCompany(a: { name: string; website?: string; email?: string 
 }
 
 export interface DupPair { a: Company; b: Company; why: string }
-const DISMISS = "vcworklog.dupDismissed";
+const DISMISS = "dealdesk.dupDismissed";
 export function dismissedDups(): Set<string> { try { return new Set(JSON.parse(localStorage.getItem(DISMISS) || "[]")); } catch { return new Set(); } }
 export function dismissDup(a: string, b: string) {
   const s = dismissedDups(); s.add([a, b].sort().join("|"));

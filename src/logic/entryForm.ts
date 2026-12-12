@@ -32,7 +32,7 @@ export interface EntryForm {
   docFileId?: string;
 }
 
-const DEFAULTS_KEY = "vcworklog.lastUsed";
+const DEFAULTS_KEY = "dealdesk.lastUsed";
 type Remembered = Partial<Pick<EntryForm, "meetingType" | "icType" | "channel" | "outreachStatus" | "noteStatus" | "category" | "taskStatus">>;
 
 export function rememberedDefaults(): Remembered {

@@ -9,6 +9,8 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 export default defineConfig(({ mode }) => {
   const artifact = mode === "artifact";
   return {
+    // CHANGED (Deal Desk): GitHub Pages serves the app from /<repo>/ (BASE_PATH is set by the Pages workflow).
+    base: artifact ? "./" : process.env.BASE_PATH ?? "/",
     plugins: artifact ? [react(), viteSingleFile()] : [react()],
     // The artifact build must never pick up Firebase settings from a local .env file.
     define: artifact

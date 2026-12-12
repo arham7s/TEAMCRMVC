@@ -250,7 +250,7 @@ export function DataProvider({ children, uid }: { children: ReactNode; uid?: str
       await r.saveLog(log);
       // Keep an unsaved Daily Log draft for that day in step, so saving it later doesn't drop this entry.
       try {
-        const k = `vcworklog.draft.${date}`;
+        const k = `dealdesk.draft.${date}`;
         const raw = localStorage.getItem(k);
         if (raw) {
           const dr = JSON.parse(raw);
@@ -262,7 +262,7 @@ export function DataProvider({ children, uid }: { children: ReactNode; uid?: str
     },
     async saveSettings(s) {
       patch((d) => ({ ...d, settings: s }));
-      try { localStorage.setItem("vcworklog.theme", s.theme); } catch { /* ignore */ }
+      try { localStorage.setItem("dealdesk.theme", s.theme); } catch { /* ignore */ }
       await need().saveSettings(s);
     },
     async upsertMembers(list) {

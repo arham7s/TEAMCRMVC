@@ -159,7 +159,7 @@ export function QuickCallSheet({ onClose, onMore }: { onClose: () => void; onMor
 
 /* --------------------------------------------------------- weekly digest */
 
-const DIGEST_KEY = "vcworklog.digestWeek";
+const DIGEST_KEY = "dealdesk.digestWeek";
 export function digestDue(today = todayISO()): boolean {
   try { return localStorage.getItem(DIGEST_KEY) !== startOfWeek(today); } catch { return false; }
 }
@@ -225,7 +225,7 @@ export function DigestBanner() {
   const rows = useMemo(() => (show ? dealRows(data, today) : []), [data, today, show]);
   useEffect(() => {
     if (!show) return;
-    try { const k = "vcworklog.digestNotified"; if (localStorage.getItem(k) !== startOfWeek(today)) { localStorage.setItem(k, startOfWeek(today)); notifyDigest(); } } catch { /* ignore */ }
+    try { const k = "dealdesk.digestNotified"; if (localStorage.getItem(k) !== startOfWeek(today)) { localStorage.setItem(k, startOfWeek(today)); notifyDigest(); } } catch { /* ignore */ }
   }, [show, today]);
   useEffect(() => { const fn = () => setShow(digestDue(today)); window.addEventListener("vcworklog:digestseen", fn); return () => window.removeEventListener("vcworklog:digestseen", fn); }, [today]);
   if (!show || !Object.keys(data.companies).length) return null;

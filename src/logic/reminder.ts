@@ -10,8 +10,8 @@ import { isOffDay } from "./away";
  * in-app prompt. Runs while the app is open (a tab or the home-screen app).
  */
 export type ReminderPrefs = { on: boolean; time: string };
-const KEY = "vcworklog.reminder";
-const SENT = "vcworklog.reminderSent";
+const KEY = "dealdesk.reminder";
+const SENT = "dealdesk.reminderSent";
 export function readReminder(): ReminderPrefs { try { return { on: false, time: "18:00", ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return { on: false, time: "18:00" }; } }
 export function writeReminder(p: ReminderPrefs) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* ignore */ } window.dispatchEvent(new Event("vcworklog:reminder")); }
 
@@ -19,13 +19,13 @@ export const notificationsSupported = () => typeof Notification !== "undefined";
 
 export async function registerSW(): Promise<ServiceWorkerRegistration | undefined> {
   if (!("serviceWorker" in navigator)) return undefined;
-  try { return await navigator.serviceWorker.register("/sw.js"); } catch { return undefined; }
+  try { return await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }); } catch { return undefined; }
 }
 
 /** CHANGED: any notification (used for reminder alerts). */
 export async function showNotification(title: string, body: string, tag: string, url: string) {
   if (!notificationsSupported() || Notification.permission !== "granted") return false;
-  const opts = { body, icon: "/icon-192.png", badge: "/icon-192.png", tag, data: { url } } as NotificationOptions;
+  const opts = { body, icon: `${import.meta.env.BASE_URL}icon-192.png`, badge: `${import.meta.env.BASE_URL}icon-192.png`, tag, data: { url: url.startsWith("/#") ? import.meta.env.BASE_URL + url.slice(1) : url } } as NotificationOptions;
   try {
     const reg = (await navigator.serviceWorker?.getRegistration()) ?? (await registerSW());
     if (reg) { await reg.showNotification(title, opts); return true; }
@@ -35,7 +35,7 @@ export async function showNotification(title: string, body: string, tag: string,
 
 export async function showLogNotification(body: string) {
   if (!notificationsSupported() || Notification.permission !== "granted") return false;
-  const opts = { body, icon: "/icon-192.png", badge: "/icon-192.png", tag: "log-reminder", data: { url: "/#log" } } as NotificationOptions;
+  const opts = { body, icon: `${import.meta.env.BASE_URL}icon-192.png`, badge: `${import.meta.env.BASE_URL}icon-192.png`, tag: "log-reminder", data: { url: `${import.meta.env.BASE_URL}#log` } } as NotificationOptions;
   try {
     const reg = (await navigator.serviceWorker?.getRegistration()) ?? (await registerSW());
     if (reg) { await reg.showNotification("VCats Deal Desk", opts); return true; }

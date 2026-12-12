@@ -23,10 +23,10 @@ const ls = { get: (k: string, d: string) => { try { return localStorage.getItem(
 export function MapPage() {
   const { data } = useData();
   const ui = useUI();
-  const [src, setSrc] = useState<MapSource>(() => ls.get("vcworklog.map.src", "companies") as MapSource);
-  const [view, setView] = useState<View>(() => ls.get("vcworklog.map.view", "mind") as View);
-  const [cBy, setCBy] = useState<CompanyGroupBy>(() => ls.get("vcworklog.map.cby", "sector") as CompanyGroupBy);
-  const [oBy, setOBy] = useState<OutreachGroupBy>(() => ls.get("vcworklog.map.oby", "sector") as OutreachGroupBy);
+  const [src, setSrc] = useState<MapSource>(() => ls.get("dealdesk.map.src", "companies") as MapSource);
+  const [view, setView] = useState<View>(() => ls.get("dealdesk.map.view", "mind") as View);
+  const [cBy, setCBy] = useState<CompanyGroupBy>(() => ls.get("dealdesk.map.cby", "sector") as CompanyGroupBy);
+  const [oBy, setOBy] = useState<OutreachGroupBy>(() => ls.get("dealdesk.map.oby", "sector") as OutreachGroupBy);
   const [founders, setFounders] = useState(true);
   const [sources, setSources] = useState(true);
   const [q, setQ] = useState("");
@@ -56,18 +56,18 @@ export function MapPage() {
           <h1>Map</h1>
           <div className="sub">{src === "companies" ? "Every company you’ve worked on" : "Everything on your Outreach Sheet"} — {map.total} {map.total === 1 ? "company" : "companies"} in {map.groups.filter((g) => !/^no |not set$/i.test(g.label)).length} {src === "companies" ? (cBy === "sector" ? "sectors" : cBy === "stage" ? "stages" : "sources") : oBy === "sector" ? "sectors" : oBy === "event" ? "events" : "statuses"}.</div>
         </div>
-        <Segmented value={src} onChange={(v) => pick("vcworklog.map.src", v, setSrc)} options={[{ value: "companies", label: "Companies" }, { value: "outreach", label: "Outreach Sheet" }]} />
+        <Segmented value={src} onChange={(v) => pick("dealdesk.map.src", v, setSrc)} options={[{ value: "companies", label: "Companies" }, { value: "outreach", label: "Outreach Sheet" }]} />
       </div>
 
       <div className="map-bar">
         <div className="seg" role="tablist" aria-label="Map view">
-          <button role="tab" aria-selected={view === "mind"} className={view === "mind" ? "on" : ""} onClick={() => pick("vcworklog.map.view", "mind", setView)}><Icon name="target" size={13} /> Mind map</button>
-          <button role="tab" aria-selected={view === "graph"} className={view === "graph" ? "on" : ""} onClick={() => pick("vcworklog.map.view", "graph", setView)}><Icon name="activity" size={13} /> Graph</button>
+          <button role="tab" aria-selected={view === "mind"} className={view === "mind" ? "on" : ""} onClick={() => pick("dealdesk.map.view", "mind", setView)}><Icon name="target" size={13} /> Mind map</button>
+          <button role="tab" aria-selected={view === "graph"} className={view === "graph" ? "on" : ""} onClick={() => pick("dealdesk.map.view", "graph", setView)}><Icon name="activity" size={13} /> Graph</button>
         </div>
         <label className="map-by">Group by
           {src === "companies"
-            ? <select className="select sm" value={cBy} onChange={(e) => pick("vcworklog.map.cby", e.target.value, setCBy)} aria-label="Group by"><option value="sector">Sector</option><option value="stage">Stage</option><option value="source">Source</option></select>
-            : <select className="select sm" value={oBy} onChange={(e) => pick("vcworklog.map.oby", e.target.value, setOBy)} aria-label="Group by"><option value="sector">Sector</option><option value="event">Event</option><option value="status">Status</option></select>}
+            ? <select className="select sm" value={cBy} onChange={(e) => pick("dealdesk.map.cby", e.target.value, setCBy)} aria-label="Group by"><option value="sector">Sector</option><option value="stage">Stage</option><option value="source">Source</option></select>
+            : <select className="select sm" value={oBy} onChange={(e) => pick("dealdesk.map.oby", e.target.value, setOBy)} aria-label="Group by"><option value="sector">Sector</option><option value="event">Event</option><option value="status">Status</option></select>}
         </label>
         {view === "graph" && <>
           <label className="pf-check"><input type="checkbox" checked={founders} onChange={(e) => setFounders(e.target.checked)} />Founders</label>

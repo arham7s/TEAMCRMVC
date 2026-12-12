@@ -43,11 +43,11 @@ export function CompaniesPage() {
   const [stage, setStage] = useState<DealStage | "all">("all");
   // CHANGED: sector filter (multi-select), in a collapsible block.
   const [sectors, setSectors] = useState<Set<string>>(new Set());
-  const [secOpen, setSecOpen] = useState(() => { try { return localStorage.getItem("vcworklog.coSectorsOpen") !== "0"; } catch { return true; } });
-  const [view, setView] = useState<"table" | "cards">(() => { try { return (localStorage.getItem("vcworklog.coView") as "table" | "cards") || "table"; } catch { return "table"; } });
+  const [secOpen, setSecOpen] = useState(() => { try { return localStorage.getItem("dealdesk.coSectorsOpen") !== "0"; } catch { return true; } });
+  const [view, setView] = useState<"table" | "cards">(() => { try { return (localStorage.getItem("dealdesk.coView") as "table" | "cards") || "table"; } catch { return "table"; } });
   const [preview, setPreview] = useState<string | null>(null);
   const stats = useMemo(() => companyStats(data), [data]);
-  const pickView = (v: "table" | "cards") => { setView(v); try { localStorage.setItem("vcworklog.coView", v); } catch { /* ignore */ } };
+  const pickView = (v: "table" | "cards") => { setView(v); try { localStorage.setItem("dealdesk.coView", v); } catch { /* ignore */ } };
 
   // Companies after every filter except sector — used for the sector counts.
   const base = useMemo(() => {
@@ -70,7 +70,7 @@ export function CompaniesPage() {
       .sort((a, b) => Number(a.key === NO_SECTOR) - Number(b.key === NO_SECTOR) || b.n - a.n || a.label.localeCompare(b.label));
   }, [stats, base]);
   const toggleSector = (k: string) => setSectors((cur) => { const n = new Set(cur); if (n.has(k)) n.delete(k); else n.add(k); return n; });
-  const toggleSecOpen = () => setSecOpen((o) => { try { localStorage.setItem("vcworklog.coSectorsOpen", o ? "0" : "1"); } catch { /* ignore */ } return !o; });
+  const toggleSecOpen = () => setSecOpen((o) => { try { localStorage.setItem("dealdesk.coSectorsOpen", o ? "0" : "1"); } catch { /* ignore */ } return !o; });
 
   const list = useMemo(() => {
     let arr = base;

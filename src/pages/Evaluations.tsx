@@ -25,7 +25,7 @@ const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingm
 
 /* CHANGED: offline safety — every edit is mirrored on this device until the save is confirmed,
    so a closed tab, a crash or a dropped connection mid-call never loses answers. */
-const mirrorKey = (id: string) => `vcworklog.evalDraft.${id}`;
+const mirrorKey = (id: string) => `dealdesk.evalDraft.${id}`;
 const writeMirror = (e: Evaluation) => { try { localStorage.setItem(mirrorKey(e.id), JSON.stringify(e)); } catch { /* ignore */ } };
 const readMirror = (id: string): Evaluation | null => { try { const r = localStorage.getItem(mirrorKey(id)); return r ? JSON.parse(r) : null; } catch { return null; } };
 const clearMirror = (e: Evaluation) => { try { const m = readMirror(e.id); if (m && m.updatedAt <= e.updatedAt) localStorage.removeItem(mirrorKey(e.id)); } catch { /* ignore */ } };

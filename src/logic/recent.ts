@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 /** CHANGED: "Recently opened" companies and files, per device (localStorage). */
 export type RecentItem = { type: "company" | "file"; id: string; at: number };
-const KEY = "vcworklog.recent";
+const KEY = "dealdesk.recent";
 const EVT = "vcworklog:recent";
 
 function read(): RecentItem[] { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } }

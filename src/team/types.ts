@@ -23,7 +23,8 @@ export interface Member {
 }
 
 export const DEFAULT_TEAM: Omit<Member, "createdAt" | "updatedAt">[] = [
-  { id: "m-arham", name: "Arham", email: "arham@venturecatalysts.co.in", role: "admin", active: true },
+  // The admin's sign-in email comes from VITE_ADMIN_EMAIL so it isn't written into the public repo.
+  { id: "m-arham", name: "Arham", email: (import.meta.env.VITE_ADMIN_EMAIL as string | undefined) || undefined, role: "admin", active: true },
   { id: "m-reshma", name: "Reshma", role: "member", active: true },
   { id: "m-raunak", name: "Raunak", role: "member", active: true },
   { id: "m-kevin", name: "Kevin", role: "member", active: true },

@@ -9,7 +9,7 @@ export default defineConfig({
   define: {
     "import.meta.env.VITE_FIREBASE_API_KEY": JSON.stringify("test-key"),
     "import.meta.env.VITE_FIREBASE_PROJECT_ID": JSON.stringify("demo-vcats-deal-desk"),
-    "import.meta.env.VITE_ALLOWED_EMAILS": JSON.stringify("arham@venturecatalysts.co.in,arhamshahwork@gmail.com"),
+    "import.meta.env.VITE_ALLOWED_EMAILS": JSON.stringify("admin@example.com,member@example.com"),
     "import.meta.env.VITE_DEPLOY_ENV": JSON.stringify("production"),
   },
   resolve: { alias: { "firebase/app": f("./fakes/firebase-app.ts"), "firebase/auth": f("./fakes/firebase-auth.ts"), "firebase/firestore": f("./fakes/firebase-firestore.ts") } },

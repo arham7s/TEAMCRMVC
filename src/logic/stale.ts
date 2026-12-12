@@ -10,7 +10,7 @@ import { diffDays, todayISO } from "../lib/dates";
 export const STALE_DAYS = 14;
 const ACTIVE: DealStage[] = ["contacted", "call", "evaluation", "ic", "termsheet"];
 const WEIGHT: Partial<Record<DealStage, number>> = { termsheet: 40, ic: 30, evaluation: 20, call: 10, contacted: 0 };
-const KEY = "vcworklog.staleSnooze";
+const KEY = "dealdesk.staleSnooze";
 
 export interface StaleDeal { company: Company; stage: DealStage; days: number; last: ISODate; what: string }
 

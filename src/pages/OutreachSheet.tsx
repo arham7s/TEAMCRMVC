@@ -35,8 +35,8 @@ export function OutreachSheetPage() {
   const { data, upsertProspects, deleteProspects, appendToLog, saveSettings } = useData();
   const ui = useUI();
   // NEW: two sections — Direct outreach (rows you add yourself) and Events (companies grouped by the event you met them at).
-  const [section, setSection] = useState<Section>(() => { try { return (localStorage.getItem("vcworklog.sheetSection") as Section) || "direct"; } catch { return "direct"; } });
-  const pickSection = (v: Section) => { setSection(v); setSector(null); try { localStorage.setItem("vcworklog.sheetSection", v); } catch { /* ignore */ } };
+  const [section, setSection] = useState<Section>(() => { try { return (localStorage.getItem("dealdesk.sheetSection") as Section) || "direct"; } catch { return "direct"; } });
+  const pickSection = (v: Section) => { setSection(v); setSector(null); try { localStorage.setItem("dealdesk.sheetSection", v); } catch { /* ignore */ } };
   const events = useMemo(() => data.settings.outreachEvents ?? [], [data.settings.outreachEvents]);
   const eventIds = useMemo(() => new Set(events.map((e) => e.id)), [events]);
   const eventName = (id?: string) => (id ? events.find((e) => e.id === id)?.name : undefined);
@@ -51,11 +51,11 @@ export function OutreachSheetPage() {
   const [draft, setDraft] = useState<ProspectDraft>({ company: "" });
   const [pasteOpen, setPasteOpen] = useState<string | false>(false);
   const [editing, setEditing] = useState<Prospect | null>(null);
-  const [view, setView] = useState<"cards" | "sheet">(() => { try { return (localStorage.getItem("vcworklog.sheetView") as "cards" | "sheet") || "cards"; } catch { return "cards"; } });
-  const pickView = (v: "cards" | "sheet") => { setView(v); try { localStorage.setItem("vcworklog.sheetView", v); } catch { /* ignore */ } };
+  const [view, setView] = useState<"cards" | "sheet">(() => { try { return (localStorage.getItem("dealdesk.sheetView") as "cards" | "sheet") || "cards"; } catch { return "cards"; } });
+  const pickView = (v: "cards" | "sheet") => { setView(v); try { localStorage.setItem("dealdesk.sheetView", v); } catch { /* ignore */ } };
   // CHANGED: group cards by sector (default) or conviction; filter to one sector with a chip.
-  const [groupBy, setGroupBy] = useState<"sector" | "conviction">(() => { try { return (localStorage.getItem("vcworklog.sheetGroup") as "sector" | "conviction") || "sector"; } catch { return "sector"; } });
-  const pickGroup = (v: "sector" | "conviction") => { setGroupBy(v); try { localStorage.setItem("vcworklog.sheetGroup", v); } catch { /* ignore */ } };
+  const [groupBy, setGroupBy] = useState<"sector" | "conviction">(() => { try { return (localStorage.getItem("dealdesk.sheetGroup") as "sector" | "conviction") || "sector"; } catch { return "sector"; } });
+  const pickGroup = (v: "sector" | "conviction") => { setGroupBy(v); try { localStorage.setItem("dealdesk.sheetGroup", v); } catch { /* ignore */ } };
   const [sector, setSector] = useState<string | null>(null);
   const [allChips, setAllChips] = useState(false);
   const [renaming, setRenaming] = useState<{ key: string; label: string; items: Prospect[] } | null>(null);

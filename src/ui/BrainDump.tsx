@@ -12,7 +12,7 @@ import { Icon } from "./Icon";
 import { DayPicker, dayLabel } from "./DayPicker";
 import { KIND_ICON, Modal, Pill } from "./primitives";
 
-const DRAFT_KEY = "vcworklog.braindump";
+const DRAFT_KEY = "dealdesk.braindump";
 const KIND_OPTS: { value: DumpKind; label: string }[] = [
   { value: "calls", label: "Investment call" }, { value: "outreach", label: "Outreach" }, { value: "ics", label: "IC meeting" },
   { value: "preIc", label: "Pre-IC note" }, { value: "postIc", label: "Post-IC note" }, { value: "other", label: "Other work" }, { value: "followup", label: "Follow-up" },

@@ -1,6 +1,6 @@
 import { deepMerge, type CollectionSnapshot, type DocBody, type DocStore, type Unsubscribe } from "./docStore";
 
-const KEY = "vcworklog.db.v1";
+const KEY = "dealdesk.db.v1";
 
 /** localStorage-backed DocStore. Whole database kept as one JSON map path -> body. */
 export class LocalDocStore implements DocStore {
