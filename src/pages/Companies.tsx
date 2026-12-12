@@ -1,3 +1,4 @@
+import { DealTeamBar } from "../team/DealTeam";
 import { Comments } from "../team/Comments";
 import { evalsForCompany, useStartEvaluation } from "../logic/evals";
 import { evalProgress } from "../domain/evaluation";
@@ -273,6 +274,8 @@ export function CompanyDetailPage() {
       </div>
 
       {/* CHANGED: tabs instead of one long page */}
+      {/* CHANGED (Deal Desk): owner, whose move, followers and hand-over */}
+      <DealTeamBar c={company} />
       <div className="co-tabs" role="tablist" aria-label="Company sections">
         {([["overview", "Overview", 0], ["timeline", "Timeline", timeline.length], ["notes", "Notes", coNotes.length], ["files", "Files & deck", coFiles.length], ["followups", "Follow-ups", allFus.length], ["comments", "Comments", coComments]] as const).map(([k, l, n]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}{k !== "overview" && <span className="num">{n}</span>}</button>

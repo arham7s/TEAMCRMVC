@@ -1,3 +1,4 @@
+import { icPackHtml, downloadHtml } from "./icPack";
 import { PersonDot } from "./Person";
 import { useMemo, useState } from "react";
 import type { AppData, Company, DealStage } from "../domain/types";
@@ -153,6 +154,8 @@ function ICCard({ c, stage, compact, inModal }: { c: Company; stage: DealStage; 
               </select></label>
             <label className="field" style={{ flex: 2 }}><span className="field-label">Amount</span><input className="input sm" disabled={!team.canEdit} defaultValue={ic.amount ?? ""} placeholder="e.g. Rs 2 Cr of a Rs 8 Cr seed" onBlur={(e) => e.target.value !== (ic.amount ?? "") && void save({ amount: e.target.value })} /></label>
             <button className="btn sm" style={{ alignSelf: "flex-end" }} onClick={() => ui.navigate({ page: "company", companyId: c.id })}>Open the deal<Icon name="right" size={13} /></button>
+            {/* CHANGED: one-click IC pack (printable HTML with everything below) */}
+            <button className="btn sm" style={{ alignSelf: "flex-end" }} onClick={() => { downloadHtml(`IC pack - ${c.name.replace(/[^\w .-]/g, "")}.html`, icPackHtml(data, c, team.nameOf)); ui.toast("IC pack downloaded — open it and print to PDF if you need one"); }}><Icon name="download" size={13} />IC pack</button>
           </div>
 
           <div className="ic-cols">
@@ -198,9 +201,50 @@ function ICCard({ c, stage, compact, inModal }: { c: Company; stage: DealStage; 
               {ic.decision && team.isAdmin && <button className="btn ghost sm" style={{ marginTop: 8 }} onClick={() => void save({ decision: null as never, decidedAt: "" })}>Reopen the vote</button>}
             </div>
           </div>
+          <ICOutreach ic={ic} save={save} />
           <Comments companyId={c.id} compact />
         </div>
       )}
     </section>
+  );
+}
+
+/** Which IC members the deal was sent to, and what they said. */
+function ICOutreach({ ic, save }: { ic: ICInfo; save: (p: Partial<ICInfo>) => void }) {
+  const { data } = useData();
+  const ui = useUI();
+  const team = useTeam();
+  const members = Object.values(data.icMembers ?? {}).sort((a, b) => a.name.localeCompare(b.name));
+  const out = ic.outreach ?? {};
+  const [adding, setAdding] = useState("");
+  if (!members.length) return <div className="ic-out"><h3>IC member outreach</h3><p className="faint">Add IC members on the <button className="linklike" onClick={() => ui.navigate({ page: "icmembers" })}>IC members</button> page to track who you sent this deal to.</p></div>;
+  const set = (id: string, p: Partial<NonNullable<ICInfo["outreach"]>[string]> | null) => save({ outreach: { ...out, [id]: p === null ? (null as never) : { ...out[id], ...p, sentAt: p.sentAt ?? out[id]?.sentAt ?? new Date().toISOString() } } });
+  const sent = Object.entries(out).filter(([, v]) => v);
+  const replies = sent.filter(([, v]) => v.reply).length;
+  return (
+    <div className="ic-out">
+      <h3>IC member outreach <span className="faint num">{sent.length} sent · {replies} replied</span></h3>
+      {sent.length > 0 && <div className="ic-out-list">
+        {sent.map(([id, v]) => {
+          const m = data.icMembers?.[id];
+          return (
+            <div key={id} className="ic-out-row">
+              <PersonDot name={m?.name ?? "?"} size={22} /><span className="ic-out-name"><b>{m?.name ?? "Removed member"}</b><span className="faint">{m?.firm ? `${m.firm} · ` : ""}sent {formatDayMonth(v.sentAt.slice(0, 10))}</span></span>
+              <select className="select sm" disabled={!team.canEdit} value={v.reply ?? ""} onChange={(e) => set(id, { reply: e.target.value as "yes" })} aria-label={`Reply from ${m?.name}`}>
+                <option value="">No reply yet</option><option value="yes">Interested</option><option value="maybe">Wants more</option><option value="no">Not interested</option>
+              </select>
+              <input className="input sm" disabled={!team.canEdit} defaultValue={v.note ?? ""} placeholder="Note (e.g. wants unit economics)" onBlur={(e) => e.target.value !== (v.note ?? "") && set(id, { note: e.target.value })} />
+              {team.canEdit && <button className="btn ghost sm icon-only" aria-label="Remove" onClick={() => set(id, null)}><Icon name="x" size={13} /></button>}
+            </div>
+          );
+        })}
+      </div>}
+      {team.canEdit && <div className="row" style={{ gap: 6, marginTop: 8 }}>
+        <select className="select sm" value={adding} onChange={(e) => setAdding(e.target.value)} aria-label="IC member">
+          <option value="">Mark as sent to…</option>{members.filter((m) => !out[m.id]).map((m) => <option key={m.id} value={m.id}>{m.name}{m.firm ? ` (${m.firm})` : ""}</option>)}
+        </select>
+        <button className="btn sm" disabled={!adding} onClick={() => { set(adding, { sentAt: new Date().toISOString(), by: team.me.id } as never); setAdding(""); }}>Sent</button>
+      </div>}
+    </div>
   );
 }

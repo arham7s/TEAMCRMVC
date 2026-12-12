@@ -2,7 +2,7 @@ import type { Evaluation } from "../domain/evaluation";
 import type { AnyEntry, AppData, Company, DailyLog, EntryKind, Followup, ISODate, Prospect, Settings, StoredFile, TeamNote, Reminder, LibTemplate, AwayEntry, FileFolder } from "../domain/types";
 import { DEFAULT_SETTINGS } from "../domain/types";
 import type { CollectionSnapshot, DocStore, Unsubscribe } from "./docStore";
-import type { Comment, FounderContact, ICMember, Idea, Member } from "../team/types";
+import type { Claim, Comment, FounderContact, ICMember, Idea, Member } from "../team/types";
 import type { SourcingRow, SourcingSheet } from "../team/sourcing";
 import { currentMemberId, stamp } from "../team/session";
 /** CHANGED (Deal Desk): every saved record carries who created / last changed it. */
@@ -113,6 +113,7 @@ export class Repository {
         sourcingSheets: flattenBuckets<SourcingSheet>({ s: (snaps.meta!["sourcingSheets"] ?? {}) as Record<string, unknown> }),
         sourcing: flattenBuckets<SourcingRow>(snaps.sourcing!),
         founderContacts: flattenBuckets<FounderContact>({ f: (snaps.meta!["founderContacts"] ?? {}) as Record<string, unknown> }),
+        claims: flattenBuckets<Claim>({ c: (snaps.meta!["claims"] ?? {}) as Record<string, unknown> }),
         icMembers: flattenBuckets<ICMember>({ m: (snaps.meta!["icMembers"] ?? {}) as Record<string, unknown> }),
         settings: { ...DEFAULT_SETTINGS, ...(settingsBody ?? {}) },
       });
@@ -258,6 +259,7 @@ export class Repository {
       this.store.merge(`ideas/${b}`, { items: Object.fromEntries(items.map((id) => [id, null])) })));
   }
   upsertFounderContacts(list: FounderContact[]) { return this.store.merge("meta/founderContacts", { items: Object.fromEntries(st(list).map((n) => [n.key, n])) }); }
+  upsertClaim(c: Claim) { return this.store.merge("meta/claims", { items: { [c.key]: stamp(c) } }); }
   upsertICMembers(list: ICMember[]) { return this.store.merge("meta/icMembers", { items: Object.fromEntries(st(list).map((n) => [n.id, n])) }); }
   deleteICMembers(ids: string[]) { return this.store.merge("meta/icMembers", { items: Object.fromEntries(ids.map((id) => [id, null])) }); }
   upsertSourcingSheets(list: SourcingSheet[]) { return this.store.merge("meta/sourcingSheets", { items: Object.fromEntries(st(list).map((n) => [n.id, n])) }); }

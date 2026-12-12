@@ -1,5 +1,5 @@
 import type { Evaluation } from "./evaluation";
-import type { Comment, FounderContact, ICInfo, ICMember, Idea, Member } from "../team/types";
+import type { Claim, Comment, FounderContact, ICInfo, ICMember, Idea, Member, WaitingOn } from "../team/types";
 import type { SourcingRow, SourcingSheet } from "../team/sourcing";
 /**
  * Domain model for VCats Deal Desk.
@@ -43,6 +43,10 @@ export interface Company {
   custom?: Record<string, string>;
   /** CHANGED (Deal Desk): IC record (date, presenter, votes, checklist, decision). */
   ic?: ICInfo;
+  /** CHANGED (Deal Desk): who owns the deal, whose move it is, and who follows it. */
+  ownerId?: string;
+  waitingOn?: WaitingOn | "";
+  watchers?: string[];
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
   /** CHANGED (Deal Desk): team member who created / last changed this. */
@@ -402,6 +406,7 @@ export interface AppData {
   /** CHANGED (Deal Desk): hand-typed founder contact details, and the IC members directory. */
   founderContacts?: Record<string, FounderContact>;
   icMembers?: Record<string, ICMember>;
+  claims?: Record<string, Claim>;
   settings: Settings;
 }
 

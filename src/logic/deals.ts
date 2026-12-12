@@ -299,6 +299,21 @@ export function founderDirectory(d: AppData): Founder[] {
       if (!f.prospectOnly.includes(p.company)) f.prospectOnly.push(p.company);
     });
   }
+  // CHANGED (Deal Desk): one founder record across the Ideas tracker and sourcing sheets too.
+  for (const i of Object.values(d.ideas ?? {})) {
+    const co = i.startup ?? ""; const fn = i.founder ?? "";
+    splitFounders(fn).forEach((n, k) => { const f = get(n); if (k === 0 && i.linkedin && /linkedin\.com\/in\//i.test(i.linkedin)) f.linkedin = f.linkedin ?? i.linkedin; if (co && !f.companies.some((x) => x.company.name.toLowerCase() === co.toLowerCase()) && !f.prospectOnly.includes(co)) f.prospectOnly.push(co); });
+  }
+  const sheets = d.sourcingSheets ?? {};
+  for (const r of Object.values(d.sourcing ?? {})) {
+    const R = sheets[r.sheetId]?.roles; if (!R?.founder) continue;
+    const co = R.startup ? (r.cells[R.startup] ?? "").trim() : "";
+    splitFounders(r.cells[R.founder] ?? "").forEach((n, i) => {
+      const f = get(n);
+      if (i === 0) { f.email = f.email ?? (R.email ? r.cells[R.email] || undefined : undefined); f.phone = f.phone ?? (R.phone ? r.cells[R.phone] || undefined : undefined); f.linkedin = f.linkedin ?? (R.linkedin ? r.cells[R.linkedin] || undefined : undefined); }
+      if (co && !f.companies.some((x) => x.company.name.toLowerCase() === co.toLowerCase()) && !f.prospectOnly.includes(co)) f.prospectOnly.push(co);
+    });
+  }
   // CHANGED (Deal Desk): details typed in on the Founders page win.
   for (const f of by.values()) {
     const c = d.founderContacts?.[f.key];

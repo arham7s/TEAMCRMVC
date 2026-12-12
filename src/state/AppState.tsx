@@ -6,7 +6,7 @@ import { connectStore } from "../data/connect";
 import { Repository, type RemovedEntries } from "../data/repository";
 import { todayISO } from "../lib/dates";
 import { emptyLog } from "../logic/selectors";
-import type { Comment, FounderContact, ICMember, Idea, Member } from "../team/types";
+import type { Claim, Comment, FounderContact, ICMember, Idea, Member } from "../team/types";
 import type { SourcingRow, SourcingSheet } from "../team/sourcing";
 import { currentMemberId, currentRole, onMemberChange } from "../team/session";
 import { privateView, LOG_KINDS as LOG_KINDS_ALL } from "../team/privacy";
@@ -60,6 +60,7 @@ export interface DataApi {
   deleteIdeas(ids: string[]): Promise<void>;
   upsertComment(c: Comment): Promise<void>;
   upsertFounderContact(c: FounderContact): Promise<void>;
+  upsertClaim(c: Claim): Promise<void>;
   upsertICMembers(list: ICMember[]): Promise<void>;
   deleteICMembers(ids: string[]): Promise<void>;
   upsertSourcingSheets(list: SourcingSheet[]): Promise<void>;
@@ -308,6 +309,10 @@ export function DataProvider({ children, uid }: { children: ReactNode; uid?: str
       patch((d) => { const v = { ...(d.ideas ?? {}) }; ids.forEach((id) => delete v[id]); return { ...d, ideas: v }; });
       await need().deleteIdeas(ids);
     },
+    async upsertClaim(c) {
+      patch((d) => ({ ...d, claims: { ...(d.claims ?? {}), [c.key]: c } }));
+      await need().upsertClaim(c);
+    },
     async upsertFounderContact(c) {
       patch((d) => ({ ...d, founderContacts: { ...(d.founderContacts ?? {}), [c.key]: c } }));
       await need().upsertFounderContacts([c]);
@@ -368,7 +373,7 @@ export function useData(): DataApi {
 
 export type Page =
   | "dashboard" | "focus" | "reminders" | "notes" | "templates" | "files" | "log" | "calendar" | "pipeline" | "companies" | "company" | "founders" | "prospects" | "activity" | "followups" | "evals" | "eval"
-  | "analytics" | "map" | "weekly" | "monthly" | "export" | "settings" | "ideas" | "ic" | "team" | "sourcing" | "icmembers";
+  | "analytics" | "map" | "weekly" | "monthly" | "export" | "settings" | "ideas" | "ic" | "team" | "sourcing" | "icmembers" | "weekly-team" | "teamfeed" | "funnel";
 
 export interface Route { page: Page; date?: ISODate; open?: EntryKind | "followup"; companyId?: string; /** Company name to prefill in the opened form. */ prefill?: string; nonce?: number; /** CHANGED: search text to open a page with (Notes, Files). */ q?: string; /** Company page tab to open. */ tab?: "overview" | "timeline" | "notes" | "files" | "followups" | "comments" | "ic"; /** CHANGED: evaluation to open. */ evalId?: string }
 
@@ -389,7 +394,7 @@ interface UIApi {
 }
 const UICtx = createContext<UIApi | null>(null);
 
-const PAGES: Page[] = ["icmembers", "sourcing", "ideas", "ic", "team", "dashboard", "focus", "reminders", "notes", "templates", "files", "log", "calendar", "pipeline", "companies", "founders", "prospects", "evals", "activity", "followups", "analytics", "map", "weekly", "monthly", "export", "settings"];
+const PAGES: Page[] = ["weekly-team", "teamfeed", "funnel", "icmembers", "sourcing", "ideas", "ic", "team", "dashboard", "focus", "reminders", "notes", "templates", "files", "log", "calendar", "pipeline", "companies", "founders", "prospects", "evals", "activity", "followups", "analytics", "map", "weekly", "monthly", "export", "settings"];
 
 export function UIProvider({ children, defaultPage }: { children: ReactNode; defaultPage: Page }) {
   const initial = (): Route => {

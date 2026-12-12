@@ -13,12 +13,13 @@ const SOURCING = process.argv[3] ?? "../ddtest/Sourcing sample.xlsx";
 const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
 const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 } });
 const page = await ctx.newPage();
+page.setDefaultTimeout(8000);
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 let pass = 0, fail = 0;
 const check = async (name, fn) => { try { await fn(); pass++; console.log("PASS ", name); } catch (e) { fail++; console.log("FAIL ", name, "\n      ", String(e.message ?? e).split("\n")[0]); } };
-const nav = async (label) => { await page.locator(".sidebar .nav-item", { hasText: new RegExp(`^${label}`) }).first().click(); await page.waitForTimeout(250); };
+const nav = async (label) => { await page.locator(".sidebar .nav-item", { hasText: new RegExp(`^${label}(\\d|$)`) }).first().click(); await page.waitForTimeout(250); };
 const signIn = async (name, pw, first) => {
   await page.locator(".signin-person", { hasText: name }).click();
   await page.locator("input[type=password]").first().fill(pw);
@@ -42,7 +43,7 @@ await page.screenshot({ path: "shots/today-empty.png" });
 await nav("Sourcing");
 await check("sourcing imports every tab (Interns unticked)", async () => {
   await page.locator('input[aria-label="Choose a sourcing tracker file"]').setInputFiles(SOURCING);
-  await page.locator(".dialog", { hasText: "Import the sourcing tracker" }).waitFor();
+  await page.locator(".dialog", { hasText: "Import into the sourcing tracker" }).waitFor();
   const off = await page.locator(".src-import-row.off").count();
   if (off !== 1) throw new Error(`${off} unticked`);
   const t0 = Date.now();
@@ -76,6 +77,20 @@ await check("logging outbound warns about duplicates and fills name and date", a
   await page.locator(".src-grid .ig-cell", { hasText: "Zentrova Robotics" }).first().waitFor();
 });
 await check("rows show where else a startup appears", async () => { if (!(await page.locator(".src-dup").count())) throw new Error("no badges"); });
+await check("logging outbound claims the company for 14 days", async () => {
+  await page.locator('input[aria-label="Check a company"]').fill("Zentrova Robotics");
+  await page.locator(".src-verdict.claim", { hasText: "You're reaching out" }).waitFor();
+  await page.locator('input[aria-label="Check a company"]').fill("");
+});
+await check("pasting a link fills the startup name", async () => {
+  await page.locator("button", { hasText: "Log outbound" }).click();
+  const d = page.locator(".dialog");
+  await d.locator('input[aria-label="Paste a link"]').fill("https://www.lumorahealth.in/about");
+  const v = await d.locator(".field", { hasText: "Startup Name" }).locator("input").inputValue();
+  if (v !== "Lumorahealth") throw new Error("got " + v);
+  await d.locator('input[aria-label="Paste a link"]').fill("linkedin.com/company/kirana-flow");
+  await page.keyboard.press("Escape");
+});
 await check("per-person counts filter the sheet", async () => {
   await page.locator(".src-pill", { hasText: "Kevin" }).first().click();
   const n = await page.locator(".src-grid tbody tr").count();
@@ -203,6 +218,8 @@ await check("sourcing filters by startup name and sector, and a column can be de
 await signOut();
 await check("Kevin signs in and sees his notifications", async () => {
   await signIn("Kevin", "kevin123", true);
+  await nav("Today");
+  await page.locator(".digest", { hasText: "logged by teammates" }).waitFor();
   await page.locator(".bell-dot").waitFor();
   await page.locator(".bell-btn").click();
   const t = await page.locator(".bell-panel").innerText();
@@ -230,6 +247,18 @@ await check("Kevin sees the shared note but not Arham's private one", async () =
   if (await page.locator(".ncard", { hasText: "Privatecorp Labs thoughts" }).count()) throw new Error("private note visible to Kevin");
 });
 await check("Team page shows everyone", async () => { await nav("Team"); if ((await page.locator(".team-card").count()) < 5) throw new Error("cards"); });
+await check("Kevin sees Arham's claim and logging the same startup alerts both", async () => {
+  await nav("Sourcing");
+  await page.locator('input[aria-label="Check a company"]').fill("Zentrova Robotics");
+  await page.locator(".src-verdict.claim", { hasText: "Arham" }).waitFor();
+  await page.locator('input[aria-label="Check a company"]').fill("");
+  await page.locator(".src-tabs button", { hasText: "Outbound" }).first().click();
+  await page.locator("button", { hasText: "Log outbound" }).click();
+  const d = page.locator(".dialog");
+  await d.locator(".field", { hasText: "Startup Name" }).first().locator("input").fill("Zentrova Robotics");
+  await d.locator("button", { hasText: "Log anyway" }).click();
+  await page.waitForTimeout(300);
+});
 await page.screenshot({ path: "shots/team.png" });
 await signOut();
 await check("wrong password is refused", async () => {
@@ -240,6 +269,11 @@ await check("wrong password is refused", async () => {
   await page.locator("input[type=password]").fill("secret123");
   await page.locator("form button.primary").click();
   await page.locator(".sidebar").waitFor();
+});
+await check("Arham is told Kevin logged the same startup", async () => {
+  await page.locator(".bell-btn").click();
+  await page.locator(".bell-panel", { hasText: "also logged Zentrova Robotics" }).waitFor();
+  await page.keyboard.press("Escape");
 });
 
 // Evaluations summary
@@ -263,6 +297,20 @@ await check("IC members: add one and type their email", async () => {
   await page.locator(".ig-input").fill("meera@example.com"); await page.keyboard.press("Enter");
   await row.locator(".ig-cell", { hasText: "meera@example.com" }).waitFor();
 });
+await check("IC: log outreach to an IC member and download the IC pack", async () => {
+  await nav("IC");
+  await page.locator(".ic-tile").first().click();
+  await page.locator('.dialog select[aria-label="IC member"]').selectOption({ label: "Meera Kapoor" });
+  await page.locator(".dialog .ic-out button", { hasText: "Sent" }).click();
+  await page.locator(".dialog .ic-out-row", { hasText: "Meera Kapoor" }).waitFor();
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.locator(".dialog button", { hasText: "IC pack" }).click()]);
+  if (!/IC pack/.test(dl.suggestedFilename())) throw new Error(dl.suggestedFilename());
+  const html = readFileSync(await dl.path(), "utf8");
+  if (!html.includes("Due diligence") || !html.includes("Looks good")) throw new Error("pack missing sections");
+  await page.keyboard.press("Escape");
+  await nav("IC members");
+  await page.locator("tr", { hasText: "Meera Kapoor" }).locator(".icm-sent", { hasText: "1 sent" }).waitFor();
+});
 await check("sidebar sections collapse", async () => {
   await page.locator(".nav-group-btn", { hasText: "Reports" }).click();
   if (await page.locator(".sidebar .nav-item", { hasText: /^Map/ }).count()) throw new Error("Reports still open");
@@ -277,7 +325,7 @@ await check("Daily Log uses the full width without a calendar", async () => {
 });
 
 // Every page opens without errors
-for (const p of ["Sourcing", "Today", "Pipeline", "Focus", "Daily Log", "Calendar", "Follow-ups", "Notes", "Templates", "Files", "Companies", "Founders", "IC members", "Outreach Sheet", "Activity", "Reports", "Map", "Settings"]) {
+for (const p of ["Sourcing", "Weekly meeting", "Team feed", "Funnel", "Today", "Pipeline", "Focus", "Daily Log", "Calendar", "Follow-ups", "Notes", "Templates", "Files", "Companies", "Founders", "IC members", "Outreach Sheet", "Activity", "Reports", "Map", "Settings"]) {
   await check(`${p} opens`, async () => { await nav(p); await page.locator(".content").waitFor(); await page.waitForTimeout(200); });
 }
 await nav("Map"); await page.waitForTimeout(600); await page.screenshot({ path: "shots/map.png" });
@@ -289,6 +337,31 @@ await check("company page has a Comments tab with the IC comment", async () => {
   if (!(await page.locator(".co-tabs").count())) await page.locator("button", { hasText: /^Open/ }).first().click();
   await page.locator(".co-tabs button", { hasText: "Comments" }).click();
   await page.locator(".comment").first().waitFor();
+});
+await check("deal owner, whose move, follow and hand over", async () => {
+  await page.locator('select[aria-label="Deal owner"]').selectOption({ label: "Arham (me)" });
+  await page.locator('.dt-seg button', { hasText: "Waiting on founder" }).click();
+  await page.locator("button", { hasText: /^Follow$/ }).click();
+  await page.locator("button", { hasText: "Following" }).waitFor().catch(async (e) => { await page.screenshot({ path: "shots/fail-follow.png" }); throw e; });
+  await nav("Today");
+  await page.locator(".mydeals", { hasText: "Kiranaflow" }).waitFor().catch(async (e) => { await page.screenshot({ path: "shots/fail-mydeals.png" }); throw e; });
+  await nav("Companies");
+  await page.locator(".content").getByText("Kiranaflow", { exact: true }).first().click();
+  if (!(await page.locator(".co-tabs").count())) await page.locator("button", { hasText: /^Open/ }).first().click();
+  await page.locator("button", { hasText: "Hand over" }).click();
+  await page.locator(".dialog select").selectOption({ label: "Raunak" });
+  await page.locator(".dialog textarea").fill("Waiting on MIS");
+  await page.locator(".dialog button.primary", { hasText: "Hand over" }).click();
+  if ((await page.locator('select[aria-label="Deal owner"]').inputValue()) === "") throw new Error("no owner");
+  await page.locator(".co-tabs button", { hasText: "Comments" }).click();
+  await page.locator(".comment", { hasText: "Handed over to" }).waitFor();
+});
+await check("weekly meeting, team feed and funnel have content", async () => {
+  await nav("Weekly meeting"); await page.locator(".wk-kpis, .wk-kpi").first().waitFor();
+  await nav("Team feed"); if (!(await page.locator(".tf-item, .tf-row").count())) throw new Error("empty feed");
+  await nav("Funnel"); await page.locator(".fn-step, .fn-steps").first().waitFor();
+  await page.locator(".hm, .hm-grid").first().waitFor();
+  await page.screenshot({ path: "shots/funnel.png" });
 });
 
 // Phone

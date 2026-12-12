@@ -5,6 +5,8 @@ import { useData, useUI, type Route } from "../state/AppState";
 import { useTeam } from "./TeamGate";
 import { Icon } from "../ui/Icon";
 import { todayISO } from "../lib/dates";
+import { normName } from "../lib/text";
+import { STAGE_LABEL } from "../domain/pipeline";
 
 /**
  * Deal Desk notifications, worked out from the shared data so nothing extra has to be
@@ -34,6 +36,32 @@ export function noticesFor(d: AppData, me: string, nameOf: (id?: string) => stri
     const ic = [...(c.stageLog ?? [])].reverse().find((s) => s.stage === "ic");
     if (ic && ic.at > since && c.updatedBy !== me) out.push({ key: "ic-" + c.id + ic.at, at: ic.at, icon: "ics", text: `${c.name} moved to IC`, route: { page: "ic" } });
     if (c.ic?.decision && c.ic.decidedAt && c.ic.decidedAt > since && c.updatedBy !== me) out.push({ key: "icd-" + c.id, at: c.ic.decidedAt, icon: "ics", text: `IC decision on ${c.name}: ${c.ic.decision}`, route: { page: "ic" } });
+  }
+  // Following a deal: comments by others, stage moves and IC decisions.
+  for (const c of Object.values(d.companies)) {
+    if (!(c.watchers ?? []).includes(me)) continue;
+    for (const s of c.stageLog ?? []) if (s.at > since && c.updatedBy !== me) out.push({ key: `w-st${c.id}${s.at}`, at: s.at, icon: "pipeline", text: `${c.name} (following) moved to ${STAGE_LABEL[s.stage]}`, route: { page: "company", companyId: c.id } });
+  }
+  for (const cm of Object.values(d.comments ?? {})) {
+    const c = d.companies[cm.companyId];
+    if (!c || cm.createdBy === me || cm.mentions?.includes(me) || !(c.watchers ?? []).includes(me)) continue;
+    out.push({ key: "w-c" + cm.id, at: cm.createdAt, who: nameOf(cm.createdBy), icon: "edit", text: `${nameOf(cm.createdBy)} commented on ${c.name}: “${cm.text.slice(0, 80)}”`, route: { page: "company", companyId: c.id, tab: "comments" } });
+  }
+  // Two people logging the same startup within a week: both are told.
+  const sheets = d.sourcingSheets ?? {};
+  const byName = new Map<string, { by: string; at: string; name: string; sheet: string }[]>();
+  for (const r of Object.values(d.sourcing ?? {})) {
+    const sh = sheets[r.sheetId]; if (!sh?.roles.startup || !r.createdBy || r.createdAt < since) continue;
+    const name = r.cells[sh.roles.startup] ?? ""; const k = normName(name); if (!k) continue;
+    const l = byName.get(k) ?? []; l.push({ by: r.createdBy, at: r.createdAt, name, sheet: sh.name }); byName.set(k, l);
+  }
+  for (const l of byName.values()) {
+    const mine = l.filter((x) => x.by === me); const others = l.filter((x) => x.by !== me);
+    for (const o of others) for (const m of mine) {
+      if (Math.abs(new Date(o.at).getTime() - new Date(m.at).getTime()) > 7 * 864e5) continue;
+      out.push({ key: `dup-${o.at}${o.by}${normName(o.name)}`, at: o.at > m.at ? o.at : m.at, who: nameOf(o.by), icon: "flag", text: `${nameOf(o.by)} also logged ${o.name} (${o.sheet}) — agree who takes it`, route: { page: "sourcing", q: o.name, nonce: 1 } });
+      break;
+    }
   }
   return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 60);
 }

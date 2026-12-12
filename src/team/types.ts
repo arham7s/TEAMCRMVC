@@ -114,6 +114,14 @@ export interface ICMember {
   updatedBy?: string;
 }
 
+/** "I'm reaching out": one person owns first contact with a startup for 14 days. */
+export interface Claim { key: string; name: string; by: string; at: string; note?: string; createdBy?: string; updatedBy?: string }
+export const CLAIM_DAYS = 14;
+export const claimLive = (c: Claim | undefined, now = Date.now()) => !!c && !!c.by && now - new Date(c.at).getTime() < CLAIM_DAYS * 864e5;
+
+export type WaitingOn = "us" | "founder" | "ic";
+export const WAITING_LABEL: Record<WaitingOn, string> = { us: "Our move", founder: "Waiting on founder", ic: "Waiting on IC" };
+
 /* --------------------------------------------------------------- Comments */
 
 export interface Comment extends Stamp {
@@ -141,6 +149,8 @@ export interface ICInfo {
   votes?: Record<string, { vote: Vote; note?: string; at: string }>;
   checklist?: Record<string, boolean>;
   conditions?: string;
+  /** IC members this deal was sent to, and whether they replied. */
+  outreach?: Record<string, { sentAt: string; by?: string; reply?: "yes" | "no" | "maybe" | ""; note?: string }>;
   decision?: "approved" | "rejected" | "deferred";
   decidedAt?: string;
 }

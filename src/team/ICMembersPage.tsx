@@ -49,6 +49,15 @@ export function ICMembersPage() {
   const all = useMemo(() => Object.values(data.icMembers ?? {}).sort((a, b) => a.name.localeCompare(b.name)), [data.icMembers]);
   const ql = q.trim().toLowerCase();
   const rows = ql ? all.filter((m) => COLS.some((c) => (m[c.key] ?? "").toLowerCase().includes(ql))) : all;
+  // CHANGED: how many deals each IC member was sent (from the IC page outreach log).
+  const sentTo = useMemo(() => {
+    const m = new Map<string, { sent: number; replied: number; yes: number; names: string[] }>();
+    for (const c of Object.values(data.companies)) for (const [id, v] of Object.entries(c.ic?.outreach ?? {})) {
+      if (!v) continue; const x = m.get(id) ?? { sent: 0, replied: 0, yes: 0, names: [] };
+      x.sent++; if (v.reply) x.replied++; if (v.reply === "yes") x.yes++; x.names.push(c.name); m.set(id, x);
+    }
+    return m;
+  }, [data.companies]);
   const now = () => new Date().toISOString();
 
   const save = (m: ICMember, key: Key, v: string) => upsertICMembers([{ ...m, [key]: v, updatedAt: now() }]).catch((e) => ui.toast(String((e as Error).message ?? e)));
@@ -117,7 +126,7 @@ export function ICMembersPage() {
           </div>
           <div className="ideas-grid-wrap card">
             <table className="ideas-grid">
-              <thead><tr>{COLS.map((c) => <th key={c.key} style={{ minWidth: c.width }}>{c.label}</th>)}<th className="ig-act" /></tr></thead>
+              <thead><tr>{COLS.map((c) => <th key={c.key} style={{ minWidth: c.width }}>{c.label}</th>)}<th style={{ minWidth: 130 }}>Deals sent</th><th className="ig-act" /></tr></thead>
               <tbody>
                 {rows.map((m) => (
                   <tr key={m.id} data-icm={m.id}>
@@ -126,6 +135,7 @@ export function ICMembersPage() {
                         <EditCell value={m[c.key]} kind={c.long ? "long" : "text"} readOnly={!team.canEdit} cls={c.key === "name" ? "ic-startup" : undefined} onSave={(v) => void save(m, c.key, v)} />
                       </td>
                     ))}
+                    <td className="icm-sent">{(() => { const x = sentTo.get(m.id); return x ? <span title={x.names.join(", ")}><b>{x.sent}</b> sent · {x.replied} replied{x.yes ? ` · ${x.yes} interested` : ""}</span> : <span className="faint">—</span>; })()}</td>
                     <td className="ig-act">
                       <div className="row" style={{ gap: 2, justifyContent: "flex-end" }}>
                         {m.email && <a className="icon-btn" href={`mailto:${m.email}`} title={`Email ${m.email}`} aria-label={`Email ${m.name}`}><Icon name="mail" size={14} /></a>}

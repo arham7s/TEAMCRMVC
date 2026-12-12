@@ -56,6 +56,9 @@ const AnalyticsPage = lazy(() => import("./pages/Analytics").then((m) => ({ defa
 const MonthlySummaryPage = lazy(() => import("./pages/Summaries").then((m) => ({ default: m.MonthlySummaryPage })));
 const WeeklySummaryPage = lazy(() => import("./pages/Summaries").then((m) => ({ default: m.WeeklySummaryPage })));
 const ExportPage = lazy(() => import("./pages/ExportPage").then((m) => ({ default: m.ExportPage })));
+const WeeklyTeamPage = lazy(() => import("./team/TeamPages").then((m) => ({ default: m.WeeklyTeamPage })));
+const TeamFeedPage = lazy(() => import("./team/TeamPages").then((m) => ({ default: m.TeamFeedPage })));
+const FunnelPage = lazy(() => import("./team/TeamPages").then((m) => ({ default: m.FunnelPage })));
 const ICMembersPage = lazy(() => import("./team/ICMembersPage").then((m) => ({ default: m.ICMembersPage })));
 const SourcingPage = lazy(() => import("./team/SourcingPage").then((m) => ({ default: m.SourcingPage })));
 const IdeasPage = lazy(() => import("./team/IdeasPage").then((m) => ({ default: m.IdeasPage })));
@@ -116,6 +119,9 @@ const NAV: { page: Page; label: string; icon: string; group?: string }[] = [
   // CHANGED: one Reports item (Week / Month / Analytics tabs inside); Export lives in Settings.
   { page: "weekly", label: "Reports", icon: "chart", group: "Reports" },
   { page: "map", label: "Map", icon: "target" },
+  { page: "weekly-team", label: "Weekly meeting", icon: "weekly" },
+  { page: "teamfeed", label: "Team feed", icon: "activity" },
+  { page: "funnel", label: "Funnel", icon: "chart" },
   { page: "team", label: "Team", icon: "user" },
   { page: "settings", label: "Settings", icon: "settings" },
 ];
@@ -380,6 +386,9 @@ function PageSwitch() {
     case "ideas": return <IdeasPage />;
     case "sourcing": return <SourcingPage />;
     case "icmembers": return <ICMembersPage />;
+    case "weekly-team": return <WeeklyTeamPage />;
+    case "teamfeed": return <TeamFeedPage />;
+    case "funnel": return <FunnelPage />;
     case "ic": return <ICPage />;
     case "team": return <TeamPage />;
   }

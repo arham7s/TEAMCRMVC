@@ -31,7 +31,7 @@ export const DEFAULT_LIB: LibTemplate[] = [
 /** Placeholders the app fills automatically, with a friendly label. */
 export const KNOWN_VARS: Record<string, string> = {
   company: "Company", founder: "Founder", first: "Founder first name", sector: "Sector", round: "Round / stage",
-  event: "Event", email: "Founder email", date: "Date", me: "Your name",
+  event: "Event", email: "Founder email", date: "Date", me: "Your name", owner: "Deal owner",
 };
 
 export const varsIn = (body: string): string[] => [...new Set([...body.matchAll(/\{\{\s*([\w-]+)\s*\}\}/g)].map((m) => m[1].toLowerCase()))];
@@ -42,17 +42,26 @@ export function varsFor(d: AppData, companyName: string): Record<string, string>
   const co: Company | undefined = companyName.trim() ? findCompanyByName(d, companyName) : undefined;
   const pros = Object.values(d.prospects).find((p) => (co && p.companyId === co.id) || p.company.trim().toLowerCase() === companyName.trim().toLowerCase());
   const event = pros?.eventId ? d.settings.outreachEvents?.find((e) => e.id === pros.eventId)?.name : undefined;
-  const founder = co?.founder || pros?.founder || "";
+  // CHANGED (Deal Desk): fall back to the Ideas tracker and sourcing sheets for the founder.
+  const key = companyName.trim().toLowerCase();
+  const idea = Object.values(d.ideas ?? {}).find((i) => (i.startup ?? "").trim().toLowerCase() === key);
+  const shs = d.sourcingSheets ?? {};
+  const srow = Object.values(d.sourcing ?? {}).find((r) => { const R = shs[r.sheetId]?.roles; return !!R?.startup && (r.cells[R.startup] ?? "").trim().toLowerCase() === key; });
+  const sR = srow ? shs[srow.sheetId].roles : undefined;
+  const founder = co?.founder || pros?.founder || idea?.founder || (sR?.founder && srow ? srow.cells[sR.founder] : "") || "";
+  const owner = co?.ownerId ? (d.members?.[co.ownerId]?.name ?? "") : "";
   return {
     company: co?.name ?? companyName.trim(),
     founder,
     first: founder.split(/\s+/)[0] ?? "",
-    sector: co?.sector || pros?.sector || "",
+    sector: co?.sector || pros?.sector || idea?.sector || (sR?.sector && srow ? srow.cells[sR.sector] : "") || "",
     round: co?.round || "",
     event: event ?? "",
-    email: co?.email || pros?.email || "",
+    email: co?.email || pros?.email || (sR?.email && srow ? srow.cells[sR.email] : "") || "",
     date: formatLong(todayISO()),
     me: currentMemberName(),
+    sender: currentMemberName(),
+    owner: owner || currentMemberName(),
   };
 }
 

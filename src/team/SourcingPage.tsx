@@ -3,7 +3,7 @@ import { useData, useUI } from "../state/AppState";
 import { useTeam } from "./TeamGate";
 import { EditCell } from "./IdeasPage";
 import {
-  alignColumns, buildIndex, domainOf, isISO, lookup, newRow, newSheet, parseSheet, rowDate, rowKey, starterSheets,
+  buildIndex, domainOf, isISO, lookup, newRow, newSheet, parseSheet, rowDate, rowKey, starterSheets,
   type Hit, type ParsedSourcingSheet, type SCol, type SourcingRow, type SourcingSheet,
 } from "./sourcing";
 import { writeXlsx } from "./xlsxWrite";
@@ -11,10 +11,13 @@ import { parseTsv } from "../logic/files";
 import { saveFile } from "../lib/download";
 import { addDays, formatDate, startOfWeek, todayISO } from "../lib/dates";
 import { normName, uid } from "../lib/text";
+import { parseIdeaDate } from "./ideasIO";
 import { Icon } from "../ui/Icon";
 import { EmptyState, Modal } from "../ui/primitives";
 import { MoreMenu } from "../ui/MoreMenu";
 import { STAGE_LABEL, stageOf } from "../domain/pipeline";
+import { CLAIM_DAYS, claimLive, type Claim } from "./types";
+import { fmtAgo } from "./Notifications";
 import type { Company } from "../domain/types";
 
 /**
@@ -28,7 +31,7 @@ type Period = "all" | "week" | "month" | "90";
 const PAGE = 200;
 
 export function SourcingPage() {
-  const { data, upsertSourcingRows, deleteSourcingRows, upsertSourcingSheets, deleteSourcingSheet, updateCompany } = useData();
+  const { data, upsertSourcingRows, deleteSourcingRows, upsertSourcingSheets, deleteSourcingSheet, updateCompany, upsertClaim } = useData();
   const ui = useUI();
   const team = useTeam();
   const sheets = useMemo(() => Object.values(data.sourcingSheets ?? {}).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)), [data.sourcingSheets]);
@@ -44,6 +47,8 @@ export function SourcingPage() {
   const [sectors, setSectors] = useState<string[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>("all");
+  // CHANGED: triage — rows nobody owns yet (inbound waiting for someone).
+  const [unassigned, setUnassigned] = useState(false);
   const [order, setOrder] = useState<"newest" | "sheet">("newest");
   const [shown, setShown] = useState(PAGE);
   const [imported, setImported] = useState<ParsedSourcingSheet[] | null>(null);
@@ -70,12 +75,13 @@ export function SourcingPage() {
       && (!status || (R.status && r.cells[R.status] === status))
       && (!since || rowDate(sheet, r) >= since)
       && (!nameQ.trim() || (R.startup && (r.cells[R.startup] ?? "").toLowerCase().includes(nameQ.trim().toLowerCase())))
-      && (!sectors.length || (R.sector && sectors.includes((r.cells[R.sector] ?? "").trim().toLowerCase()))));
+      && (!sectors.length || (R.sector && sectors.includes((r.cells[R.sector] ?? "").trim().toLowerCase())))
+      && (!unassigned || (R.manager && !(r.cells[R.manager] ?? "").trim())));
     const srn = (r: SourcingRow) => parseInt((R.sr && r.cells[R.sr]) || "", 10);
     return out.sort(order === "newest"
       ? (a, b) => rowDate(sheet, b).localeCompare(rowDate(sheet, a)) || (srn(b) || 0) - (srn(a) || 0) || b.createdAt.localeCompare(a.createdAt)
       : (a, b) => (srn(a) || 1e9) - (srn(b) || 1e9) || a.createdAt.localeCompare(b.createdAt));
-  }, [rows, sheet, ql, who, status, since, order, nameQ, sectors, R.manager, R.status, R.sr, R.startup, R.sector]);
+  }, [rows, sheet, ql, who, status, since, order, nameQ, sectors, unassigned, R.manager, R.status, R.sr, R.startup, R.sector]);
   const sectorList = useMemo(() => {
     if (!R.sector) return [] as [string, number, string][];
     // "Fintech" and "FinTech" are one sector: grouped by lower case, shown as written most often.
@@ -140,24 +146,33 @@ export function SourcingPage() {
     } catch (e) { ui.toast(`Couldn't read that file: ${(e as Error).message ?? e}`); }
   };
 
-  const doImport = async (picked: ParsedSourcingSheet[]) => {
+  // CHANGED: each imported tab goes into a sheet you choose, with its columns matched (remembered per sheet).
+  const doImport = async (plans: ImportPlan[]) => {
     const now = new Date().toISOString();
     const sheetsOut: SourcingSheet[] = [];
     const rowsOut: SourcingRow[] = [];
     let order = sheets.length;
-    for (const p of picked) {
-      const match = sheets.find((s) => s.name.trim().toLowerCase() === p.name.trim().toLowerCase());
-      let target: SourcingSheet, map: Record<string, string>;
+    for (const { p, targetId, colMap } of plans) {
+      const match = targetId ? (sheetsOut.find((x) => x.id === targetId) ?? sheets.find((x) => x.id === targetId)) : undefined;
+      let target: SourcingSheet; const map: Record<string, string> = {};
       if (match) {
-        const al = alignColumns(match, p);
-        target = { ...match, columns: al.columns, updatedAt: now };
-        map = al.map;
-      } else { target = newSheet(p, order++); map = Object.fromEntries(p.columns.map((c) => [c.key, c.key])); }
-      sheetsOut.push(target);
-      const seen = new Set(allRows.filter((r) => r.sheetId === target.id).map((r) => rowKey(target, r.cells)));
+        const columns = [...match.columns];
+        const importMap = { ...(match.importMap ?? {}) };
+        for (const c of p.columns) {
+          const choice = colMap[c.key] ?? "__new";
+          if (choice === "") { importMap[c.label.trim().toLowerCase()] = ""; continue; }
+          if (choice === "__new") { const key = `c${columns.length + 100}`; columns.push({ ...c, key }); map[c.key] = key; importMap[c.label.trim().toLowerCase()] = key; continue; }
+          map[c.key] = choice; importMap[c.label.trim().toLowerCase()] = choice;
+        }
+        target = { ...match, columns, importMap, updatedAt: now };
+        const i = sheetsOut.findIndex((x) => x.id === target.id); if (i >= 0) sheetsOut[i] = target; else sheetsOut.push(target);
+      } else { target = newSheet(p, order++); p.columns.forEach((c) => (map[c.key] = c.key)); sheetsOut.push(target); }
+      const seen = new Set([...allRows, ...rowsOut].filter((r) => r.sheetId === target.id).map((r) => rowKey(target, r.cells)));
       for (const cells of p.rows) {
         const c: Record<string, string> = {};
-        for (const [k, v] of Object.entries(cells)) c[map[k] ?? k] = v;
+        for (const [k, v] of Object.entries(cells)) if (map[k]) c[map[k]] = v;
+        if (target.roles.date && c[target.roles.date] && !isISO(c[target.roles.date])) c[target.roles.date] = parseIdeaDate(c[target.roles.date]) ?? c[target.roles.date];
+        if (!Object.keys(c).length) continue;
         const key = rowKey(target, c);
         if (match && seen.has(key)) continue;
         seen.add(key);
@@ -196,6 +211,14 @@ export function SourcingPage() {
   const setRole = (role: keyof SourcingSheet["roles"], key: string) => sheet && upsertSourcingSheets([{ ...sheet, roles: { ...sheet.roles, [role]: key || undefined }, updatedAt: new Date().toISOString() }]);
 
   const checkHits = useMemo(() => lookup(ix, check), [ix, check]);
+  // CHANGED: "I'm reaching out" — one person owns first contact with a startup for 14 days.
+  const claimOf = (name: string) => { const c = data.claims?.[normName(name)]; return claimLive(c) ? c : undefined; };
+  const claim = async (name: string, mine = true) => {
+    const key = normName(name); if (!key) return;
+    await upsertClaim({ key, name, by: mine ? team.me.id : "", at: new Date().toISOString() });
+    ui.toast(mine ? `You're reaching out to ${name} — the team will see it for ${CLAIM_DAYS} days` : `Released ${name}`);
+  };
+  const unassignedCount = R.manager ? rows.filter((r) => !(r.cells[R.manager!] ?? "").trim()).length : 0;
   const myName = team.me.name;
 
   return (
@@ -218,7 +241,7 @@ export function SourcingPage() {
           <input value={check} onChange={(e) => setCheck(e.target.value)} placeholder="Check a company before reaching out — type a name or website" aria-label="Check a company" />
           {check && <button className="icon-btn" aria-label="Clear" onClick={() => setCheck("")}><Icon name="x" size={14} /></button>}
         </label>
-        {check.trim().length >= 2 && <CheckResult q={check} hits={checkHits} onOpen={(h) => {
+        {check.trim().length >= 2 && <CheckResult q={check} hits={checkHits} claim={claimOf(checkHits.find((h) => h.exact)?.name ?? check)} nameOf={team.nameOf} me={team.me.id} onClaim={team.canEdit ? () => void claim(checkHits.find((h) => h.exact)?.name ?? check.trim()) : undefined} onOpen={(h) => {
           if (h.kind === "company") ui.navigate({ page: "company", companyId: h.id });
           else if (h.kind === "idea") ui.navigate({ page: "ideas" });
           else if (h.sheetId) { pick(h.sheetId); setQ(h.name); setPeriod("all"); }
@@ -257,6 +280,7 @@ export function SourcingPage() {
             <label className="ideas-search"><Icon name="search" size={14} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${sheet.name}…`} aria-label={`Search ${sheet.name}`} /></label>
             {R.startup && <label className="ideas-search src-name-filter"><Icon name="building" size={14} /><input value={nameQ} onChange={(e) => setNameQ(e.target.value)} placeholder="Startup name" aria-label="Filter by startup name" />{nameQ && <button className="icon-btn" aria-label="Clear startup filter" onClick={() => setNameQ("")}><Icon name="x" size={12} /></button>}</label>}
             {R.sector && sectorList.length > 0 && <SectorFilter list={sectorList} value={sectors} onChange={setSectors} />}
+            {R.manager && unassignedCount > 0 && <button className={`chip ${unassigned ? "on" : ""}`} onClick={() => setUnassigned((v) => !v)} title="Rows with no sourcing manager yet">Unassigned <span className="num">{unassignedCount.toLocaleString("en-IN")}</span></button>}
             {R.manager && <button className={`chip ${who?.toLowerCase() === myName.toLowerCase() ? "on" : ""}`} onClick={() => setWho(who?.toLowerCase() === myName.toLowerCase() ? null : myName)}>Mine</button>}
             <select className="select sm" value={period} onChange={(e) => setPeriod(e.target.value as Period)} aria-label="Period"><option value="all">All time</option><option value="week">This week</option><option value="month">This month</option><option value="90">Last 90 days</option></select>
             <select className="select sm" value={order} onChange={(e) => setOrder(e.target.value as "newest" | "sheet")} aria-label="Order"><option value="newest">Newest first</option><option value="sheet">Sheet order</option></select>
@@ -289,6 +313,7 @@ export function SourcingPage() {
                               options={c.key === R.manager ? [...new Set([...team.members.map((m) => m.name), ...(c.options ?? [])])] : c.options}
                               warn={c.key === R.date && v > today && isISO(v) ? "This date is in the future — check it" : undefined}
                               onSave={(nv) => void save(r, c.key, nv)} />
+                            {c.key === R.startup && (() => { const cl = claimOf(name); return cl ? <span className={`src-claim ${cl.by === team.me.id ? "mine" : ""}`} title={`Claimed ${new Date(cl.at).toLocaleDateString("en-IN")}`}>{cl.by === team.me.id ? "You're reaching out" : `${team.nameOf(cl.by)} is reaching out`}</span> : null; })()}
                             {c.key === R.startup && others.length > 0 && <button className="src-dup" title={others.map((h) => `${h.where}${h.date ? ` · ${h.date}` : ""}${h.who ? ` · ${h.who}` : ""}`).join("\n")} onClick={() => setCheck(name)}>also in {[...new Set(others.map((h) => h.where))].slice(0, 2).join(", ")}{others.length > 2 ? ` +${others.length - 2}` : ""}</button>}
                           </td>
                         );
@@ -298,6 +323,8 @@ export function SourcingPage() {
                           {co ? <button className="btn soft sm" onClick={() => ui.navigate({ page: "company", companyId: co.id })}>{STAGE_LABEL[stageOf(co).stage]}</button>
                             : <button className="btn sm" disabled={!team.canEdit || !name} onClick={() => void toPipeline(r)}><Icon name="pipeline" size={13} />Pipeline</button>}
                           <MoreMenu label={`Actions for ${name || "row"}`} items={[
+                            ...(name ? (() => { const cl = claimOf(name); return cl ? (cl.by === team.me.id ? [{ label: "Release — I'm not reaching out", icon: "x", onClick: () => void claim(name, false) }] : [{ label: `Take over from ${team.nameOf(cl.by)}`, icon: "flag", onClick: () => void claim(name) }]) : [{ label: "I'm reaching out", icon: "flag", onClick: () => void claim(name) }]; })() : []),
+                            ...(R.manager && !(r.cells[R.manager] ?? "").trim() ? [{ label: "Assign to me", icon: "user", onClick: () => void save(r, R.manager!, team.me.name) }] : []),
                             { label: "Check where else it appears", icon: "search", onClick: () => setCheck(name) },
                             ...(R.website && r.cells[R.website] ? [{ label: "Open website", icon: "link", onClick: () => window.open(/^https?:/.test(r.cells[R.website!]) ? r.cells[R.website!] : `https://${r.cells[R.website!]}`, "_blank", "noopener") }] : []),
                             { label: "Start an evaluation", icon: "clipboard", onClick: () => ui.navigate({ page: "evals", prefill: name }) },
@@ -319,6 +346,8 @@ export function SourcingPage() {
       {addOpen && sheet && <AddRow sheet={sheet} sheets={sheets} rows={allRows} ix={ix} me={myName} seed={check} onClose={() => setAddOpen(false)} onAdd={async (target, cells) => {
         const r = newRow(target, cells, allRows);
         await upsertSourcingRows([r]);
+        const nm = (target.roles.startup && cells[target.roles.startup]) || "";
+        if (nm && /outbound/i.test(target.name) && !claimOf(nm)) await upsertClaim({ key: normName(nm), name: nm, by: team.me.id, at: new Date().toISOString() });
         setAddOpen(false); setCheck("");
         if (target.id !== sheet.id) pick(target.id);
         ui.toast(`Logged ${(target.roles.startup && cells[target.roles.startup]) || "row"} in ${target.name}`, { action: { label: "Undo", run: () => void deleteSourcingRows([r.id]) } });
@@ -329,11 +358,13 @@ export function SourcingPage() {
   );
 }
 
-function CheckResult({ q, hits, onOpen, onAdd }: { q: string; hits: Hit[]; onOpen: (h: Hit) => void; onAdd?: () => void }) {
+function CheckResult({ q, hits, onOpen, onAdd, claim, nameOf, me, onClaim }: { q: string; hits: Hit[]; onOpen: (h: Hit) => void; onAdd?: () => void; claim?: Claim; nameOf: (id?: string) => string; me: string; onClaim?: () => void }) {
   const exact = hits.filter((h) => h.exact);
   const fmt = (d?: string) => (d && isISO(d) ? formatDate(d, "d MMM yyyy") : d ?? "");
   return (
     <div className="src-result" aria-live="polite">
+      {claim && <div className={`src-verdict claim ${claim.by === me ? "mine" : ""}`}><Icon name="user" size={16} /><div><b>{claim.by === me ? "You're" : `${nameOf(claim.by)} is`} reaching out</b> — since {fmtAgo(claim.at)}. {claim.by === me ? "The team sees this for 14 days." : "Talk to them before you contact this startup."}</div></div>}
+      {!claim && onClaim && q.trim().length >= 2 && <div className="src-claim-cta"><button className="btn sm" onClick={onClaim}><Icon name="flag" size={13} />I'm reaching out to {exact[0]?.name ?? q.trim()}</button><span className="faint">Tells the team it's yours for 14 days.</span></div>}
       {exact.length > 0 ? (
         <div className="src-verdict seen"><Icon name="flag" size={16} /><div><b>Already in our trackers.</b> {exact[0].who ? `${exact[0].who} ` : "Someone "}logged it in {exact[0].where}{exact[0].date ? ` on ${fmt(exact[0].date)}` : ""}{exact[0].status ? ` · ${exact[0].status}` : ""}. Check with them before reaching out.</div></div>
       ) : hits.length ? (
@@ -362,7 +393,7 @@ function HeaderCell({ col, canEdit, onRename }: { col: SCol; canEdit: boolean; o
   return <input className="ig-input" autoFocus value={v} onChange={(e) => setV(e.target.value)} onBlur={done} onKeyDown={(e) => { if (e.key === "Enter") done(); if (e.key === "Escape") setEdit(false); }} aria-label="Column name" />;
 }
 
-const ROLE_LABELS: [keyof SourcingSheet["roles"], string][] = [["startup", "Startup name"], ["date", "Date"], ["manager", "Sourcing manager"], ["status", "Status"], ["website", "Website"], ["sector", "Sector"], ["oneLiner", "One liner"]];
+const ROLE_LABELS: [keyof SourcingSheet["roles"], string][] = [["startup", "Startup name"], ["date", "Date"], ["manager", "Sourcing manager"], ["status", "Status"], ["website", "Website"], ["sector", "Sector"], ["oneLiner", "One liner"], ["founder", "Founder"], ["email", "Founder email"], ["phone", "Founder phone"], ["linkedin", "LinkedIn"]];
 function SectorFilter({ list, value, onChange }: { list: [string, number, string][]; value: string[]; onChange: (v: string[]) => void }) {
   const [open, setOpen] = useState(false);
   const [f, setF] = useState("");
@@ -451,6 +482,18 @@ function AddRow({ sheet, sheets, rows, ix, me, seed, onClose, onAdd }: {
   const exact = hits.filter((h) => h.exact);
   const fields = target.columns.filter((c) => c.key !== R.sr);
   const set = (k: string, v: string) => setCells((x) => ({ ...x, [k]: v }));
+  const [link, setLink] = useState("");
+  const fromLink = (raw: string) => {
+    setLink(raw);
+    const p = nameFromLink(raw); if (!p) return;
+    setCells((x) => {
+      const n = { ...x };
+      if (R.startup && !n[R.startup]?.trim()) n[R.startup] = p.name;
+      if (p.linkedin) { if (R.linkedin) n[R.linkedin] = p.linkedin; else if (R.website && !n[R.website]) n[R.website] = p.linkedin; }
+      else if (R.website) n[R.website] = p.website ?? raw.trim();
+      return n;
+    });
+  };
   const ok = !!name.trim();
   void rows;
   return (
@@ -459,6 +502,10 @@ function AddRow({ sheet, sheets, rows, ix, me, seed, onClose, onAdd }: {
         {sheets.length > 1 && (
           <div className="chips" role="group" aria-label="Sheet">{sheets.map((s) => <button type="button" key={s.id} className={`chip ${s.id === target.id ? "on" : ""}`} onClick={() => setTargetId(s.id)}>{s.name}</button>)}</div>
         )}
+        {/* CHANGED: paste a link and the startup name, website and LinkedIn fill themselves. */}
+        <label className="field src-paste"><span className="field-label">Paste a website or LinkedIn link (optional)</span>
+          <input className="input" value={link} onChange={(e) => fromLink(e.target.value)} placeholder="https://kiranaflow.in  or  linkedin.com/company/kiranaflow" aria-label="Paste a link" />
+        </label>
         <div className="src-form">
           {fields.map((c) => {
             const isName = c.key === R.startup;
@@ -505,33 +552,85 @@ function PasteRows({ sheet, onClose, onParsed }: { sheet: SourcingSheet; onClose
   );
 }
 
-function ImportPreview({ parsed, sheets, rows, onClose, onImport }: { parsed: ParsedSourcingSheet[]; sheets: SourcingSheet[]; rows: SourcingRow[]; onClose: () => void; onImport: (p: ParsedSourcingSheet[]) => void }) {
+type ImportPlan = { p: ParsedSourcingSheet; targetId: string | null; colMap: Record<string, string> };
+function defaultMap(p: ParsedSourcingSheet, target?: SourcingSheet): Record<string, string> {
+  if (!target) return {};
+  const out: Record<string, string> = {};
+  for (const c of p.columns) {
+    const lbl = c.label.trim().toLowerCase();
+    const remembered = target.importMap?.[lbl];
+    if (remembered !== undefined && (remembered === "" || target.columns.some((x) => x.key === remembered))) { out[c.key] = remembered; continue; }
+    out[c.key] = target.columns.find((x) => x.label.trim().toLowerCase() === lbl)?.key ?? "__new";
+  }
+  return out;
+}
+function ImportPreview({ parsed, sheets, rows, onClose, onImport }: { parsed: ParsedSourcingSheet[]; sheets: SourcingSheet[]; rows: SourcingRow[]; onClose: () => void; onImport: (p: ImportPlan[]) => void }) {
   const [on, setOn] = useState<Record<string, boolean>>(() => Object.fromEntries(parsed.map((p) => [p.name, !/^interns?$/i.test(p.name.trim())])));
+  const [targets, setTargets] = useState<Record<string, string>>(() => Object.fromEntries(parsed.map((p) => [p.name, sheets.find((s) => s.name.trim().toLowerCase() === p.name.trim().toLowerCase())?.id ?? ""])));
+  const [maps, setMaps] = useState<Record<string, Record<string, string>>>(() => Object.fromEntries(parsed.map((p) => [p.name, defaultMap(p, sheets.find((s) => s.id === targets?.[p.name]) ?? sheets.find((s) => s.name.trim().toLowerCase() === p.name.trim().toLowerCase()))])));
+  const setTarget = (p: ParsedSourcingSheet, id: string) => { setTargets((t) => ({ ...t, [p.name]: id })); setMaps((m) => ({ ...m, [p.name]: defaultMap(p, sheets.find((s) => s.id === id)) })); };
   const info = parsed.map((p) => {
-    const match = sheets.find((s) => s.name.trim().toLowerCase() === p.name.trim().toLowerCase());
+    const match = sheets.find((s) => s.id === targets[p.name]);
+    const colMap = maps[p.name] ?? {};
     let fresh = p.rows.length;
     if (match) {
-      const al = alignColumns(match, p);
       const seen = new Set(rows.filter((r) => r.sheetId === match.id).map((r) => rowKey(match, r.cells)));
-      fresh = p.rows.filter((c) => { const m: Record<string, string> = {}; for (const [k, v] of Object.entries(c)) m[al.map[k] ?? k] = v; return !seen.has(rowKey(match, m)); }).length;
+      fresh = p.rows.filter((c) => { const m: Record<string, string> = {}; for (const [k, v] of Object.entries(c)) { const t = colMap[k]; if (t && t !== "__new") m[t] = v; } return !seen.has(rowKey(match, m)); }).length;
     }
-    return { p, match, fresh };
+    const unmatched = match ? p.columns.filter((c) => (colMap[c.key] ?? "__new") === "__new").length : 0;
+    return { p, match, fresh, colMap, unmatched };
   });
   const total = info.filter((x) => on[x.p.name]).reduce((s, x) => s + x.fresh, 0);
   return (
-    <Modal title="Import the sourcing tracker" onClose={onClose} wide footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={!total} onClick={() => onImport(info.filter((x) => on[x.p.name]).map((x) => x.p))}>Import {total.toLocaleString("en-IN")} rows</button></>}>
-      <p className="muted" style={{ marginBottom: 10 }}>Each tab becomes a sheet with its own columns. Rows already here (same startup and date) are skipped, so you can import an updated copy any time.</p>
+    <Modal title="Import into the sourcing tracker" onClose={onClose} wide footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={!total} onClick={() => onImport(info.filter((x) => on[x.p.name]).map((x) => ({ p: x.p, targetId: x.match?.id ?? null, colMap: x.colMap })))}>Import {total.toLocaleString("en-IN")} rows</button></>}>
+      <p className="muted" style={{ marginBottom: 10 }}>Choose where each tab goes. Importing into an existing sheet (say, a Tracxn export into Outbound) lets you match its columns once; the match is remembered for next time. Rows already there (same startup and date) are skipped.</p>
       <div className="src-import">
-        {info.map(({ p, match, fresh }) => (
-          <label key={p.name} className={`src-import-row ${on[p.name] ? "" : "off"}`}>
-            <input type="checkbox" checked={!!on[p.name]} onChange={(e) => setOn((o) => ({ ...o, [p.name]: e.target.checked }))} />
+        {info.map(({ p, match, fresh, colMap, unmatched }) => (
+          <div key={p.name} className={`src-import-row ${on[p.name] ? "" : "off"}`}>
+            <input type="checkbox" checked={!!on[p.name]} onChange={(e) => setOn((o) => ({ ...o, [p.name]: e.target.checked }))} aria-label={`Import ${p.name}`} />
             <b>{p.name}</b>
-            <span className="faint">{p.columns.length} columns · {p.rows.length.toLocaleString("en-IN")} rows{match ? ` · ${fresh.toLocaleString("en-IN")} new (adds to the existing sheet)` : " · new sheet"}</span>
-            <span className="faint src-cols">{p.columns.slice(0, 8).map((c) => c.label).join(" · ")}{p.columns.length > 8 ? " …" : ""}</span>
-          </label>
+            <span className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+              <select className="select sm" value={targets[p.name] ?? ""} onChange={(e) => setTarget(p, e.target.value)} aria-label={`Where ${p.name} goes`}>
+                <option value="">New sheet “{p.name}”</option>{sheets.map((s) => <option key={s.id} value={s.id}>Into {s.name}</option>)}
+              </select>
+              <span className="faint">{p.rows.length.toLocaleString("en-IN")} rows{match ? ` · ${fresh.toLocaleString("en-IN")} new` : ""}</span>
+            </span>
+            {match ? (
+              <details className="src-map" open={unmatched > 0 && unmatched < p.columns.length}>
+                <summary>{p.columns.length - unmatched} of {p.columns.length} columns matched{unmatched ? ` · ${unmatched} will be added as new columns` : ""}</summary>
+                <div className="src-map-grid">
+                  {p.columns.map((c) => (
+                    <label key={c.key}><span>{c.label}</span><Icon name="right" size={12} />
+                      <select className="select sm" value={colMap[c.key] ?? "__new"} onChange={(e) => setMaps((m) => ({ ...m, [p.name]: { ...(m[p.name] ?? {}), [c.key]: e.target.value } }))}>
+                        {match.columns.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+                        <option value="__new">Add as a new column</option>
+                        <option value="">Skip this column</option>
+                      </select></label>
+                  ))}
+                </div>
+              </details>
+            ) : <span className="faint src-cols">{p.columns.slice(0, 8).map((c) => c.label).join(" · ")}{p.columns.length > 8 ? " …" : ""}</span>}
+          </div>
         ))}
       </div>
       {parsed.some((p) => /^interns?$/i.test(p.name.trim())) && <p className="faint" style={{ fontSize: 12.5, marginTop: 8 }}>“Interns” has people's phone numbers, so it's unticked. Tick it if the whole team should see it.</p>}
     </Modal>
   );
+}
+
+/** "https://www.kiranaflow.in/about" → Kiranaflow; "linkedin.com/company/kirana-flow" → Kirana Flow. */
+export function nameFromLink(raw: string): { name: string; website?: string; linkedin?: string } | null {
+  const t = raw.trim(); if (!/\./.test(t) || /\s/.test(t)) return null;
+  const url = /^https?:\/\//i.test(t) ? t : `https://${t}`;
+  let u: URL; try { u = new URL(url); } catch { return null; }
+  const title = (s: string) => s.split(/[-_]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+  if (/linkedin\.com$/i.test(u.hostname.replace(/^www\./, ""))) {
+    const m = u.pathname.match(/\/(company|school|in)\/([^/?#]+)/i); if (!m) return null;
+    return { name: title(decodeURIComponent(m[2]).replace(/\d+$/, "")), linkedin: `https://www.linkedin.com/${m[1]}/${m[2]}` };
+  }
+  const host = u.hostname.replace(/^www\./, "");
+  const parts = host.split(".");
+  const base = parts.length > 2 && /^(co|com|org|net|ac|gov)$/.test(parts[parts.length - 2]) ? parts[parts.length - 3] : parts[parts.length - 2] ?? parts[0];
+  if (!base) return null;
+  return { name: title(base), website: host };
 }

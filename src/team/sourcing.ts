@@ -10,7 +10,7 @@ import type { Idea } from "./types";
  * check duplicates, filter, count per person and move a row to the pipeline.
  */
 
-export type Role = "startup" | "date" | "manager" | "status" | "website" | "sector" | "oneLiner" | "location" | "linkedin" | "source" | "sr";
+export type Role = "startup" | "date" | "manager" | "status" | "website" | "sector" | "oneLiner" | "location" | "linkedin" | "source" | "sr" | "founder" | "email" | "phone";
 export interface SCol { key: string; label: string; options?: string[]; width?: number }
 export interface SourcingSheet {
   id: string;
@@ -18,6 +18,8 @@ export interface SourcingSheet {
   order: number;
   columns: SCol[];
   roles: Partial<Record<Role, string>>;
+  /** Remembered column matches for imports into this sheet (incoming header, lower case → column key; "" = skip). */
+  importMap?: Record<string, string>;
   createdAt: string;
   updatedAt: string;
   createdBy?: string;
@@ -46,6 +48,9 @@ const ROLE_RX: [Role, RegExp][] = [
   ["location", /^(location|city|place of event)$/i],
   ["linkedin", /linkedin/i],
   ["source", /^source$/i],
+  ["founder", /^(founder( name)?s?|co-?founders?|founder & ceo|contact person)$/i],
+  ["email", /^(e-?mail( id)?|founder e-?mail|contact e-?mail)$/i],
+  ["phone", /^(phone|mobile|contact( no\.?| number)?|phone number)$/i],
 ];
 const HEADER_HINT = /(name|date|status|s\.?\s?no|sr|startup|poc|source|sector|location|particulars|incubator|organisation|website)/i;
 const colLetter = (i: number) => { let s = ""; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };

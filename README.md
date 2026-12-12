@@ -42,6 +42,19 @@ v2.0 is rebuilt on the **VC WorkLog** codebase, so the team gets every WorkLog f
 
 - **Private vs shared.** Each person has their own private workspace: Today, Daily Log, Focus, Calendar, Follow-ups, Outreach Sheet, Notes, Activity and Reports. Shared with the team: Sourcing, Ideas, Pipeline, IC, Evaluations, comments, Templates, action items given to someone, and notes marked *Shared with team*. The Team page explains this under **Who sees what**.
 
+### Team features (v2.1)
+- **Claims**: "I'm reaching out" marks a startup as yours for 14 days; logging into Outbound claims it automatically. Check a company shows who has it.
+- **Duplicate alert**: two people logging the same startup within a week are both notified.
+- **One founder record** across companies, the Ideas tracker and sourcing sheets (founder, email, phone and LinkedIn columns).
+- **Deal owner and whose move** (us / founder / IC) on every company, a **My deals** card on Today, **Hand over** with a note that notifies the new owner, and **Follow** for stage moves, comments and IC.
+- **Unassigned** filter on sourcing sheets for inbound triage; grab a row or assign it.
+- **Weekly meeting** page (copy as text, print to PDF), **Team feed** (shared work only), **Funnel** by person and source, and a **sector heatmap**.
+- **IC pack**: one-click printable HTML with evaluation, notes, DD checklist, conditions, votes and comments. **IC member outreach** log with counts on the IC members page.
+- **Daily digest** on Today: what changed since you last looked.
+- **Paste a link** (website or LinkedIn) to fill a new sourcing row.
+- **Import mapping** per tab is remembered (e.g. a Tracxn export).
+- **Templates** gain `{{owner}}`, and founder/sector/email fall back to the Ideas tracker and sourcing sheets.
+
 ## From VC WorkLog (all kept)
 - Map: a mind map and a graph of companies.
 - Collapsible cards and filters, multi-select sector filter, saved views, deal table, next step and last touch.

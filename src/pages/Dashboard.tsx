@@ -1,3 +1,5 @@
+import { MyDealsCard } from "../team/DealTeam";
+import { DailyDigest } from "../team/DailyDigest";
 import { TodayTeamStrip } from "../team/TodayTeam";
 import { currentMemberName } from "../team/session";
 import { MorningBrief, RecentRow } from "../ui/TodayBits";
@@ -66,6 +68,8 @@ export function DashboardPage() {
         </div>
       </div>
       <div style={{ marginTop: 16 }}><TodayTeamStrip /></div>
+      <DailyDigest />
+      <MyDealsCard />
       <div style={{ marginTop: 16 }}><WeekMeetings mode="upcoming" /></div>
       </>
     );
@@ -90,6 +94,8 @@ export function DashboardPage() {
       </div>
 
       <TodayTeamStrip />
+      <DailyDigest />
+      <MyDealsCard />
       <DigestBanner />
       <PreCallBrief />
       <MorningBrief />
