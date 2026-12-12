@@ -1,5 +1,5 @@
 import type { Evaluation } from "../domain/evaluation";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { LibTemplate, Reminder, AwayEntry, FileFolder, AppData, Company, DailyLog, EntryKind, Followup, ISODate, Prospect, Settings, StoredFile, TeamNote } from "../domain/types";
 import { DEFAULT_SETTINGS } from "../domain/types";
 import { connectStore } from "../data/connect";
@@ -8,7 +8,8 @@ import { todayISO } from "../lib/dates";
 import { emptyLog } from "../logic/selectors";
 import type { Comment, Idea, Member } from "../team/types";
 import type { SourcingRow, SourcingSheet } from "../team/sourcing";
-import { currentMemberId, currentRole } from "../team/session";
+import { currentMemberId, currentRole, onMemberChange } from "../team/session";
+import { privateView, LOG_KINDS as LOG_KINDS_ALL } from "../team/privacy";
 
 /* ------------------------------------------------------------------ data */
 
@@ -64,6 +65,8 @@ export interface DataApi {
   deleteSourcingRows(ids: string[]): Promise<void>;
   deleteComment(id: string): Promise<void>;
   importBackup(d: AppData): Promise<void>;
+  /** CHANGED (Deal Desk): everyone's data, for team counts and merges. `data` is what the signed-in person may see. */
+  teamData: AppData;
   /** CHANGED (Deal Desk): add a VC WorkLog backup on top of what's here; nothing is deleted. */
   mergeBackup(d: AppData): Promise<void>;
   eraseAll(): Promise<void>;
@@ -103,8 +106,12 @@ export function DataProvider({ children, uid }: { children: ReactNode; uid?: str
   const need = () => { const r = ready(); if (currentRole() === "viewer") throw new Error("Viewers can look at everything but can't make changes. Ask an admin to change your role."); return r; };
   const patch = (fn: (d: AppData) => AppData) => setData((d) => fn(d));
 
+  // CHANGED (Deal Desk): each person sees the shared areas plus only their own private work.
+  const meId = useSyncExternalStore(onMemberChange, currentMemberId, currentMemberId);
+  const meRole = useSyncExternalStore(onMemberChange, currentRole, currentRole);
+  const view = useMemo(() => (meId ? privateView(data, meId, meRole === "admin") : data), [data, meId, meRole]);
   const api: DataApi = {
-    status, error, data, mode: repo?.mode ?? null,
+    status, error, data: view, teamData: data, mode: repo?.mode ?? null,
     async saveDailyLog({ log, companies, followups, removedFollowupIds, removedEntries }) {
       const r = need();
       patch((d) => {
@@ -123,6 +130,16 @@ export function DataProvider({ children, uid }: { children: ReactNode; uid?: str
     async deleteDailyLog(date) {
       const r = need();
       const fus = Object.values(dataRef.current.followups).filter((f) => f.sourceDate === date).map((f) => f.id);
+      // CHANGED (Deal Desk): a day is shared by the team — remove only your entries and day notes.
+      const full = dataRef.current.logs[date];
+      const me = currentMemberId();
+      const others = !!full && !!me && (LOG_KINDS_ALL.some((k) => (full[k] as { createdBy?: string }[]).some((e) => e.createdBy && e.createdBy !== me)) || Object.keys(full.byMember ?? {}).some((id) => id !== me));
+      if (others && full && me) {
+        const removed = Object.fromEntries(LOG_KINDS_ALL.map((k) => [k, (full[k] as { id: string; createdBy?: string }[]).filter((e) => !e.createdBy || e.createdBy === me).map((e) => e.id)]));
+        const kept = { ...full, ...Object.fromEntries(LOG_KINDS_ALL.map((k) => [k, (full[k] as { createdBy?: string }[]).filter((e) => e.createdBy && e.createdBy !== me)])), keyWork: undefined, priorities: [], quickCounts: {} } as DailyLog;
+        await r.saveLog(kept, removed);
+        return;
+      }
       patch((d) => { const logs = { ...d.logs }; delete logs[date]; return { ...d, logs }; });
       await r.deleteLog(date);
       void fus; // follow-ups intentionally kept: they outlive the day they came from

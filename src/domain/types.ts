@@ -159,6 +159,8 @@ export interface DailyLog {
   quickCounts: Partial<Record<CountKind, number>>;
   keyWork?: string;
   priorities: string[];
+  /** CHANGED (Deal Desk): each person's key work, priorities and quick counts for the day. */
+  byMember?: Record<string, { keyWork?: string; priorities?: string[]; quickCounts?: Partial<Record<CountKind, number>> }>;
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
   /** CHANGED (Deal Desk): team member who created / last changed this. */
@@ -331,6 +333,8 @@ export interface TeamNote {
   pinned?: boolean;
   pinnedAt?: string;
   done?: boolean;
+  /** CHANGED (Deal Desk): notes are private unless shared with the team. */
+  shared?: boolean;
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
   /** CHANGED (Deal Desk): team member who created / last changed this. */

@@ -96,9 +96,10 @@ function SignIn({ members, onIn }: { members: Member[]; onIn: (id: string) => vo
       if (pw !== pw2) return setErr("The two passwords don't match.");
       setBusy(true);
       const salt = newSalt();
-      // Set the session first so the write counts as this member updating their own record.
+      const pwHash = await hashPassword(pw, salt);
+      // Set the session right before the write (no await in between) so it counts as this member updating their own record.
       setCurrent(pick);
-      await upsertMembers([{ ...pick, salt, pwHash: await hashPassword(pw, salt), updatedAt: now() }]);
+      await upsertMembers([{ ...pick, salt, pwHash, updatedAt: now() }]);
       setBusy(false);
       onIn(pick.id);
       return;

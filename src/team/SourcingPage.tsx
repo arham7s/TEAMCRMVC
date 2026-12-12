@@ -39,6 +39,9 @@ export function SourcingPage() {
   const [check, setCheck] = useState(ui.route.q ?? "");
   const [q, setQ] = useState("");
   const [who, setWho] = useState<string | null>(null);
+  // CHANGED: filters on the startup name and on sector (several sectors at once).
+  const [nameQ, setNameQ] = useState("");
+  const [sectors, setSectors] = useState<string[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>("all");
   const [order, setOrder] = useState<"newest" | "sheet">("newest");
@@ -48,7 +51,7 @@ export function SourcingPage() {
   const [addOpen, setAddOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const today = todayISO();
-  useEffect(() => { setShown(PAGE); }, [tabId, q, who, status, period]);
+  useEffect(() => { setShown(PAGE); }, [tabId, q, who, status, period, nameQ, sectors]);
   useEffect(() => { if (ui.route.q) setCheck(ui.route.q); }, [ui.route.q, ui.route.nonce]);
   const pick = (id: string) => { setTabId(id); setWho(null); setStatus(null); try { sessionStorage.setItem("dd.srcTab", id); } catch { /* ignore */ } };
 
@@ -65,12 +68,25 @@ export function SourcingPage() {
       (!ql || Object.values(r.cells).some((v) => v.toLowerCase().includes(ql)))
       && (!who || (R.manager && (r.cells[R.manager] ?? "").toLowerCase().includes(who.toLowerCase())))
       && (!status || (R.status && r.cells[R.status] === status))
-      && (!since || rowDate(sheet, r) >= since));
+      && (!since || rowDate(sheet, r) >= since)
+      && (!nameQ.trim() || (R.startup && (r.cells[R.startup] ?? "").toLowerCase().includes(nameQ.trim().toLowerCase())))
+      && (!sectors.length || (R.sector && sectors.includes((r.cells[R.sector] ?? "").trim().toLowerCase()))));
     const srn = (r: SourcingRow) => parseInt((R.sr && r.cells[R.sr]) || "", 10);
     return out.sort(order === "newest"
       ? (a, b) => rowDate(sheet, b).localeCompare(rowDate(sheet, a)) || (srn(b) || 0) - (srn(a) || 0) || b.createdAt.localeCompare(a.createdAt)
       : (a, b) => (srn(a) || 1e9) - (srn(b) || 1e9) || a.createdAt.localeCompare(b.createdAt));
-  }, [rows, sheet, ql, who, status, since, order, R.manager, R.status, R.sr]);
+  }, [rows, sheet, ql, who, status, since, order, nameQ, sectors, R.manager, R.status, R.sr, R.startup, R.sector]);
+  const sectorList = useMemo(() => {
+    if (!R.sector) return [] as [string, number, string][];
+    // "Fintech" and "FinTech" are one sector: grouped by lower case, shown as written most often.
+    const m = new Map<string, { n: number; names: Map<string, number> }>();
+    for (const r of rows) {
+      const v = (r.cells[R.sector] ?? "").trim(); if (!v) continue;
+      const e = m.get(v.toLowerCase()) ?? { n: 0, names: new Map() };
+      e.n++; e.names.set(v, (e.names.get(v) ?? 0) + 1); m.set(v.toLowerCase(), e);
+    }
+    return [...m.entries()].map(([k, e]) => [k, e.n, [...e.names.entries()].sort((a, b) => b[1] - a[1])[0][0]] as [string, number, string]).sort((a, b) => b[1] - a[1]);
+  }, [rows, R.sector]);
 
   /* ---------------- who's sourcing what (this week / this month) */
   const people = useMemo(() => {
@@ -168,6 +184,14 @@ export function SourcingPage() {
     if (r === "saved") ui.toast("Sourcing tracker exported");
   };
 
+  // CHANGED: delete a column from the sheet (its values stay in the rows, so Undo brings them back).
+  const deleteCol = async (c: SCol) => {
+    if (!sheet) return;
+    const before = sheet;
+    const roles = Object.fromEntries(Object.entries(sheet.roles).filter(([, k]) => k !== c.key)) as SourcingSheet["roles"];
+    await upsertSourcingSheets([{ ...sheet, columns: sheet.columns.filter((x) => x.key !== c.key), roles, updatedAt: new Date().toISOString() }]);
+    ui.toast(`Column “${c.label}” deleted`, { action: { label: "Undo", run: () => void upsertSourcingSheets([{ ...before, updatedAt: new Date().toISOString() }]) } });
+  };
   const renameCol = (c: SCol, label: string) => sheet && upsertSourcingSheets([{ ...sheet, columns: sheet.columns.map((x) => (x.key === c.key ? { ...x, label } : x)), updatedAt: new Date().toISOString() }]);
   const setRole = (role: keyof SourcingSheet["roles"], key: string) => sheet && upsertSourcingSheets([{ ...sheet, roles: { ...sheet.roles, [role]: key || undefined }, updatedAt: new Date().toISOString() }]);
 
@@ -231,11 +255,13 @@ export function SourcingPage() {
           <div className="ideas-bar">
             {team.canEdit && <button className="btn primary" onClick={() => setAddOpen(true)}><Icon name="plus" size={14} />Log {/outbound/i.test(sheet.name) ? "outbound" : "a row"}</button>}
             <label className="ideas-search"><Icon name="search" size={14} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${sheet.name}…`} aria-label={`Search ${sheet.name}`} /></label>
+            {R.startup && <label className="ideas-search src-name-filter"><Icon name="building" size={14} /><input value={nameQ} onChange={(e) => setNameQ(e.target.value)} placeholder="Startup name" aria-label="Filter by startup name" />{nameQ && <button className="icon-btn" aria-label="Clear startup filter" onClick={() => setNameQ("")}><Icon name="x" size={12} /></button>}</label>}
+            {R.sector && sectorList.length > 0 && <SectorFilter list={sectorList} value={sectors} onChange={setSectors} />}
             {R.manager && <button className={`chip ${who?.toLowerCase() === myName.toLowerCase() ? "on" : ""}`} onClick={() => setWho(who?.toLowerCase() === myName.toLowerCase() ? null : myName)}>Mine</button>}
             <select className="select sm" value={period} onChange={(e) => setPeriod(e.target.value as Period)} aria-label="Period"><option value="all">All time</option><option value="week">This week</option><option value="month">This month</option><option value="90">Last 90 days</option></select>
             <select className="select sm" value={order} onChange={(e) => setOrder(e.target.value as "newest" | "sheet")} aria-label="Order"><option value="newest">Newest first</option><option value="sheet">Sheet order</option></select>
             {team.canEdit && <button className="btn sm ghost" onClick={() => setPasteOpen(true)}><Icon name="paste" size={13} />Paste rows</button>}
-            <SheetMenu sheet={sheet} onRole={setRole} onDelete={team.isAdmin ? async () => { if (await ui.confirm({ title: `Delete the “${sheet.name}” sheet?`, body: `Its ${(countBy.get(sheet.id) ?? 0).toLocaleString("en-IN")} rows go too. Export to Excel first if you want a copy.`, confirmLabel: "Delete sheet", danger: true })) { await deleteSourcingSheet(sheet.id); setTabId(""); } } : undefined} />
+            <SheetMenu sheet={sheet} onRole={setRole} onDeleteCol={team.canEdit ? (c) => void deleteCol(c) : undefined} onDelete={team.isAdmin ? async () => { if (await ui.confirm({ title: `Delete the “${sheet.name}” sheet?`, body: `Its ${(countBy.get(sheet.id) ?? 0).toLocaleString("en-IN")} rows go too. Export to Excel first if you want a copy.`, confirmLabel: "Delete sheet", danger: true })) { await deleteSourcingSheet(sheet.id); setTabId(""); } } : undefined} />
           </div>
           {statuses.length > 0 && (
             <div className="chips ideas-status" role="group" aria-label="Filter by status">
@@ -337,7 +363,38 @@ function HeaderCell({ col, canEdit, onRename }: { col: SCol; canEdit: boolean; o
 }
 
 const ROLE_LABELS: [keyof SourcingSheet["roles"], string][] = [["startup", "Startup name"], ["date", "Date"], ["manager", "Sourcing manager"], ["status", "Status"], ["website", "Website"], ["sector", "Sector"], ["oneLiner", "One liner"]];
-function SheetMenu({ sheet, onRole, onDelete }: { sheet: SourcingSheet; onRole: (r: keyof SourcingSheet["roles"], key: string) => void; onDelete?: () => void }) {
+function SectorFilter({ list, value, onChange }: { list: [string, number, string][]; value: string[]; onChange: (v: string[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const fn = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", fn); return () => document.removeEventListener("mousedown", fn);
+  }, [open]);
+  const shown = list.filter(([k]) => k.includes(f.trim().toLowerCase()));
+  const label = (k: string) => list.find((x) => x[0] === k)?.[2] ?? k;
+  const toggle = (s: string) => onChange(value.includes(s) ? value.filter((x) => x !== s) : [...value, s]);
+  return (
+    <div className="src-sector" ref={box}>
+      <button className={`btn sm ${value.length ? "soft" : ""}`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {value.length === 0 ? "Sector" : value.length === 1 ? label(value[0]) : `${value.length} sectors`}<Icon name="down" size={13} />
+      </button>
+      {open && (
+        <div className="src-sector-pop card" role="dialog" aria-label="Filter by sector">
+          <input className="input sm" autoFocus value={f} onChange={(e) => setF(e.target.value)} placeholder="Find a sector" aria-label="Find a sector" />
+          <div className="src-sector-list">
+            {shown.slice(0, 80).map(([s, n, name]) => <label key={s}><input type="checkbox" checked={value.includes(s)} onChange={() => toggle(s)} /><span>{name}</span><span className="faint num">{n}</span></label>)}
+            {!shown.length && <p className="faint" style={{ padding: 8 }}>No sector matches.</p>}
+          </div>
+          {value.length > 0 && <button className="btn ghost sm" onClick={() => onChange([])}>Clear</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SheetMenu({ sheet, onRole, onDelete, onDeleteCol }: { sheet: SourcingSheet; onRole: (r: keyof SourcingSheet["roles"], key: string) => void; onDelete?: () => void; onDeleteCol?: (c: SCol) => void }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -353,6 +410,18 @@ function SheetMenu({ sheet, onRole, onDelete }: { sheet: SourcingSheet; onRole: 
                 </select></label>
             ))}
           </div>
+          {onDeleteCol && (
+            <>
+              <h3 style={{ fontSize: 14, margin: "18px 0 8px" }}>Columns</h3>
+              <div className="src-collist">
+                {sheet.columns.map((c) => (
+                  <div key={c.key} className="src-colrow"><span>{c.label}</span>
+                    <button className="btn ghost sm danger" aria-label={`Delete column ${c.label}`} onClick={() => onDeleteCol(c)}><Icon name="trash" size={13} />Delete</button>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </Modal>
       )}
     </>

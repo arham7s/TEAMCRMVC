@@ -13,7 +13,14 @@ let meName = "";
 
 export const currentMemberId = () => meId;
 export const currentRole = () => meRole;
-export function setCurrent(m: Member | null) { meId = m?.id ?? null; meRole = m?.role ?? null; meName = m?.name ?? ""; }
+const listeners = new Set<() => void>();
+/** For useSyncExternalStore: the data view re-filters when someone signs in or out. */
+export function onMemberChange(cb: () => void) { listeners.add(cb); return () => { listeners.delete(cb); }; }
+export function setCurrent(m: Member | null) {
+  const changed = meId !== (m?.id ?? null) || meRole !== (m?.role ?? null);
+  meId = m?.id ?? null; meRole = m?.role ?? null; meName = m?.name ?? "";
+  if (changed) queueMicrotask(() => listeners.forEach((f) => f()));
+}
 /** Signed-in member's name (used in greetings, drafts and report footers). */
 export const currentMemberName = () => meName;
 

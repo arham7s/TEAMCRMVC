@@ -22,8 +22,7 @@ export function ActivityPage() {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   const team = useTeam();
-  const [who, setWho] = useState<string | null>(null);
-  const events = useMemo(() => allEvents(data).filter((e) => (filter === "all" || e.kind === filter || (e.kind === "quick" && e.countKind === filter)) && (!who || e.by === who)), [data, filter, who]);
+  const events = useMemo(() => allEvents(data).filter((e) => filter === "all" || e.kind === filter || (e.kind === "quick" && e.countKind === filter)), [data, filter]);
   const groups = useMemo(() => {
     const m = new Map<string, ActivityEvent[]>();
     for (const e of events) { if (!m.has(e.date)) m.set(e.date, []); m.get(e.date)!.push(e); }
@@ -35,14 +34,10 @@ export function ActivityPage() {
   return (
     <div className="page-narrow">
       <div className="page-head">
-        <div><h1>Activity</h1><div className="sub">Everything the team has logged, newest first.</div></div>
+        <div><h1>Activity</h1><div className="sub">Everything you’ve logged, newest first. Your log is private to you.</div></div>
       </div>
       <div style={{ marginBottom: 12, overflowX: "auto" }}><Segmented value={filter} onChange={setFilter} options={FILTERS} /></div>
-      {/* CHANGED (Deal Desk): filter by teammate */}
-      <div className="chips" style={{ marginBottom: 14 }} role="group" aria-label="Filter by person">
-        <button className={`chip ${!who ? "on" : ""}`} onClick={() => setWho(null)}>Everyone</button>
-        {team.members.map((m) => <button key={m.id} className={`chip ${who === m.id ? "on" : ""}`} onClick={() => setWho(who === m.id ? null : m.id)}>{m.id === team.me.id ? "Me" : m.name}</button>)}
-      </div>
+
       {visible.length === 0 ? (
         <div className="card"><EmptyState icon="activity" title="No activity yet">Activities appear here as soon as you save a daily log.</EmptyState></div>
       ) : (

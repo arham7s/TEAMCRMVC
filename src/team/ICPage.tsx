@@ -5,9 +5,9 @@ import { useData, useUI } from "../state/AppState";
 import { useTeam } from "./TeamGate";
 import { DD_CHECKLIST, VOTE_LABEL, type ICInfo, type Vote } from "./types";
 import { STAGE_LABEL, stageOf } from "../domain/pipeline";
-import { formatDate, todayISO, relativeDue } from "../lib/dates";
+import { formatDate, formatDayMonth, todayISO, relativeDue } from "../lib/dates";
 import { Icon } from "../ui/Icon";
-import { CompanyAvatar, EmptyState } from "../ui/primitives";
+import { CompanyAvatar, EmptyState, Modal } from "../ui/primitives";
 import { openPreview } from "../logic/decks";
 import { Comments } from "./Comments";
 import { companyStats } from "../logic/selectors";
@@ -30,6 +30,8 @@ export function ICPage() {
   const team = useTeam();
   const ui = useUI();
   const [adding, setAdding] = useState("");
+  // CHANGED: deals show as compact cards; clicking one opens its full IC record.
+  const [openId, setOpenId] = useState<string | null>(null);
   const { updateCompany } = useData();
   const list = useMemo(() => { const st = companyStats(data); return Object.values(data.companies).map((c) => ({ c, stage: stageOf(c, st[c.id]).stage })); }, [data]);
   const live = list.filter((x) => IC_STAGES.includes(x.stage) && !x.c.ic?.decision || (x.stage === "ic" && x.c.ic?.decision === "deferred"))
@@ -60,22 +62,57 @@ export function ICPage() {
         )}
       </div>
       {live.length === 0 && <EmptyState icon="ics" title="Nothing at IC">Move a deal to the IC stage on the pipeline (or above) and it shows up here with its notes, checklist and votes.</EmptyState>}
-      <div className="ic-list">{live.map((x) => <ICCard key={x.c.id} c={x.c} stage={x.stage} />)}</div>
+      <div className="ic-grid">{live.map((x) => <ICTile key={x.c.id} c={x.c} stage={x.stage} onOpen={() => setOpenId(x.c.id)} />)}</div>
       {decided.length > 0 && (
         <details className="ic-decided">
           <summary>Decided · {decided.length}</summary>
-          <div className="ic-list">{decided.map((x) => <ICCard key={x.c.id} c={x.c} stage={x.stage} compact />)}</div>
+          <div className="ic-grid">{decided.map((x) => <ICTile key={x.c.id} c={x.c} stage={x.stage} onOpen={() => setOpenId(x.c.id)} />)}</div>
         </details>
       )}
+      {openId && data.companies[openId] && (() => {
+        const x = list.find((y) => y.c.id === openId)!;
+        return (
+          <Modal title={x.c.name} onClose={() => setOpenId(null)} wide>
+            <ICCard c={x.c} stage={x.stage} inModal />
+          </Modal>
+        );
+      })()}
     </div>
   );
 }
 
-function ICCard({ c, stage, compact }: { c: Company; stage: DealStage; compact?: boolean }) {
+function ICTile({ c, stage, onOpen }: { c: Company; stage: DealStage; onOpen: () => void }) {
+  const team = useTeam();
+  const ic: ICInfo = c.ic ?? {};
+  const voted = Object.keys(ic.votes ?? {}).length;
+  const done = DD_CHECKLIST.filter((k) => ic.checklist?.[k]).length;
+  const mine = !!ic.votes?.[team.me.id];
+  return (
+    <button className="card ic-tile" onClick={onOpen}>
+      <div className="ic-tile-top">
+        <CompanyAvatar name={c.name} />
+        <span className="ic-title"><b>{c.name}</b><span className="faint">{[c.sector, STAGE_LABEL[stage]].filter(Boolean).join(" · ")}</span></span>
+      </div>
+      <div className="ic-tile-meta">
+        {ic.decision ? <span className={`ic-dec ${ic.decision}`}>{ic.decision === "approved" ? "Approved" : ic.decision === "rejected" ? "Not approved" : "Deferred"}</span>
+          : ic.date ? <span className={`ic-date ${ic.date < todayISO() ? "past" : ""}`}><Icon name="calendar" size={12} />{formatDayMonth(ic.date)}</span>
+          : <span className="faint">No IC date</span>}
+        {ic.presenterId && <span className="faint">{team.nameOf(ic.presenterId)} presenting</span>}
+      </div>
+      <div className="ic-tile-bars">
+        <span><b className="num">{voted}/{team.members.length}</b> voted{!mine && !ic.decision ? <em> · you haven't</em> : null}</span>
+        <span><b className="num">{done}/{DD_CHECKLIST.length}</b> DD</span>
+      </div>
+      <div className="ic-tile-progress" aria-hidden="true"><i style={{ width: `${(done / DD_CHECKLIST.length) * 100}%` }} /></div>
+    </button>
+  );
+}
+
+function ICCard({ c, stage, compact, inModal }: { c: Company; stage: DealStage; compact?: boolean; inModal?: boolean }) {
   const { data, updateCompany } = useData();
   const ui = useUI();
   const team = useTeam();
-  const [open, setOpen] = useState(!compact);
+  const [open, setOpen] = useState(!compact || !!inModal);
   const ic: ICInfo = c.ic ?? {};
   const notes = useMemo(() => icNotes(data, c.id), [data, c.id]);
   const files = Object.values(data.files ?? {}).filter((f) => f.companyId === c.id && (f.tag === "preIc" || f.tag === "postIc" || f.tag === "deck"));
@@ -95,8 +132,8 @@ function ICCard({ c, stage, compact }: { c: Company; stage: DealStage; compact?:
   const tally = (v: Vote) => Object.values(votes).filter((x) => x.vote === v).length;
 
   return (
-    <section className={`card ic-card ${open ? "open" : ""}`} aria-label={c.name}>
-      <button className="ic-head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+    <section className={`${inModal ? "ic-modal" : "card ic-card"} ${open ? "open" : ""}`} aria-label={c.name}>
+      {!inModal && <button className="ic-head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <CompanyAvatar name={c.name} />
         <span className="ic-title"><b>{c.name}</b><span className="faint">{[c.sector, c.round, STAGE_LABEL[stage]].filter(Boolean).join(" · ")}</span></span>
         <span className="ic-meta">
@@ -105,7 +142,7 @@ function ICCard({ c, stage, compact }: { c: Company; stage: DealStage; compact?:
             : <span className="faint">{Object.keys(votes).length}/{team.members.length} voted · DD {done}/{DD_CHECKLIST.length}</span>}
         </span>
         <Icon name={open ? "down" : "right"} size={15} />
-      </button>
+      </button>}
       {open && (
         <div className="ic-body">
           <div className="ic-fields">

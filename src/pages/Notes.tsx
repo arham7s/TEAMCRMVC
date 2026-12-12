@@ -1,3 +1,4 @@
+import { useTeam } from "../team/TeamGate";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { TeamNote } from "../domain/types";
@@ -77,6 +78,7 @@ export function NotesPage() {
   const openCard = (n: TeamNote, el: HTMLElement) => setOpen({ id: n.id, rect: el.getBoundingClientRect() });
   const openNote = open ? data.notes?.[open.id] : undefined;
 
+  const team = useTeam();
   const card = (n: TeamNote) => {
     const cos = (n.companyIds ?? []).map((id) => data.companies[id]).filter(Boolean);
     const links = noteLinks(n.text).length;
@@ -86,6 +88,8 @@ export function NotesPage() {
         <span className="ncard-top">
           {n.pinned && <span className="ncard-pin" aria-label="Pinned"><Icon name="pin" size={12} /></span>}
           {links > 0 && <span className="ncard-link"><Icon name="link" size={11} />{links > 1 ? links : ""}</span>}
+          {/* CHANGED (Deal Desk): shared notes are marked; a teammate's shows who wrote it. */}
+          {n.shared && <span className="ncard-shared">{n.createdBy && n.createdBy !== team.me.id ? team.nameOf(n.createdBy) : "Shared"}</span>}
         </span>
         <span className="ncard-title">{noteTitleOf(n)}</span>
         <span className="ncard-foot">
@@ -197,6 +201,10 @@ function NoteFlip({ note, from, onClose, onSave, onDelete, onFilterCompany }: {
   };
   const copy = async () => { try { await navigator.clipboard.writeText(`${noteTitleOf(note)}\n\n${note.text}`); ui.toast("Note copied"); } catch { ui.toast("Couldn’t copy"); } };
   const pin = () => void onSave(note.pinned ? { pinned: false, pinnedAt: "" } : { pinned: true, pinnedAt: new Date().toISOString() });
+  // CHANGED (Deal Desk): notes are private; the writer can share one with the team.
+  const team = useTeam();
+  const own = !note.createdBy || note.createdBy === team.me.id;
+  const share = () => { void onSave({ shared: !note.shared }); ui.toast(note.shared ? "Note is private again" : "Shared with the team"); };
 
   return createPortal(
     <div className={`nflip-layer ${phase}`} role="dialog" aria-modal="true" aria-label={noteTitleOf(note)}>
@@ -213,6 +221,7 @@ function NoteFlip({ note, from, onClose, onSave, onDelete, onFilterCompany }: {
                 : <h2 className="nflip-title">{noteTitleOf(note)}</h2>}
               <div className="nflip-actions">
                 {!editing && <>
+                  {own && <button className={`icon-btn ${note.shared ? "on" : ""}`} onClick={share} aria-pressed={!!note.shared} aria-label={note.shared ? "Make private" : "Share with team"} title={note.shared ? "Shared with the team — click to make private" : "Share with the team"}><Icon name="user" size={15} /></button>}
                   <button className={`icon-btn ${note.pinned ? "on" : ""}`} onClick={pin} aria-pressed={!!note.pinned} aria-label={note.pinned ? "Unpin note" : "Pin note"} title={note.pinned ? "Unpin" : "Pin"}><Icon name="pin" size={15} /></button>
                   <button className="icon-btn" onClick={() => void copy()} aria-label="Copy note" title="Copy"><Icon name="copy" size={15} /></button>
                   <button className="icon-btn" onClick={() => { setT(note.title ?? ""); setBody(note.text); setEditing(true); }} aria-label="Edit note" title="Edit"><Icon name="edit" size={15} /></button>

@@ -40,6 +40,8 @@ v2.0 is rebuilt on the **VC WorkLog** codebase, so the team gets every WorkLog f
 
 - **VC WorkLog data.** Settings → **Add VC WorkLog data** brings in a WorkLog backup on top of what's here: companies, logged days, outreach, evaluations, notes and reminders. Nothing already here is removed, and companies with the same name are matched rather than duplicated.
 
+- **Private vs shared.** Each person has their own private workspace: Today, Daily Log, Focus, Calendar, Follow-ups, Outreach Sheet, Notes, Activity and Reports. Shared with the team: Sourcing, Ideas, Pipeline, IC, Evaluations, comments, Templates, action items given to someone, and notes marked *Shared with team*. The Team page explains this under **Who sees what**.
+
 ## From VC WorkLog (all kept)
 - Map: a mind map and a graph of companies.
 - Collapsible cards and filters, multi-select sector filter, saved views, deal table, next step and last touch.

@@ -74,6 +74,7 @@ function normaliseLog(date: string, b: Record<string, unknown>): DailyLog {
     calls: entriesOf(l.calls), ics: entriesOf(l.ics), outreach: entriesOf(l.outreach),
     preIc: entriesOf(l.preIc), postIc: entriesOf(l.postIc), other: entriesOf(l.other),
     quickCounts: l.quickCounts ?? {}, keyWork: l.keyWork ?? undefined, priorities: l.priorities ?? [],
+    byMember: (b.byMember as DailyLog["byMember"]) ?? undefined,
     createdAt: l.createdAt ?? new Date().toISOString(), updatedAt: l.updatedAt ?? new Date().toISOString(),
   };
 }
@@ -121,11 +122,12 @@ export class Repository {
   /** Merge a day into storage: entries upserted by id, `removed` ids tombstoned, nothing else touched. */
   saveLog(log: DailyLog, removed: RemovedEntries = {}) {
     const raw = this.rawLogs[log.date] ?? {};
-    const body: Record<string, unknown> = {
-      date: log.date, keyWork: log.keyWork ?? null, priorities: log.priorities,
-      quickCounts: Object.fromEntries((["calls", "ics", "outreach", "preIc", "postIc"] as const).map((k) => [k, log.quickCounts[k] ?? 0])),
-      createdAt: log.createdAt, updatedAt: log.updatedAt, layout: 2,
-    };
+    const qc = Object.fromEntries((["calls", "ics", "outreach", "preIc", "postIc"] as const).map((k) => [k, log.quickCounts[k] ?? 0]));
+    const me = currentMemberId();
+    // CHANGED (Deal Desk): key work, priorities and quick counts are kept per person.
+    const body: Record<string, unknown> = me
+      ? { date: log.date, byMember: { [me]: { keyWork: log.keyWork ?? null, priorities: log.priorities, quickCounts: qc } }, createdAt: log.createdAt, updatedAt: log.updatedAt, layout: 2 }
+      : { date: log.date, keyWork: log.keyWork ?? null, priorities: log.priorities, quickCounts: qc, createdAt: log.createdAt, updatedAt: log.updatedAt, layout: 2 };
     for (const k of LOG_KINDS) {
       const map: Record<string, unknown> = {};
       // CHANGED (Deal Desk): an entry keeps the member who logged it.
@@ -140,7 +142,9 @@ export class Repository {
   /** Replace a day outright (restore from backup). */
   replaceLog(log: DailyLog) {
     const body: Record<string, unknown> = { ...log, keyWork: log.keyWork ?? null, layout: 2 };
-    for (const k of LOG_KINDS) body[k] = Object.fromEntries((log[k] as AnyEntry[]).map((e, i) => [e.id, { ...e, _o: i }]));
+    if (body.byMember === undefined) delete body.byMember;
+    const me = currentMemberId();
+    for (const k of LOG_KINDS) body[k] = Object.fromEntries((log[k] as AnyEntry[]).map((e, i) => [e.id, { ...e, createdBy: (e as { createdBy?: string }).createdBy ?? me ?? undefined, _o: i }]));
     return this.store.set(`logs/${log.date}`, body);
   }
   deleteLog(date: ISODate) { return this.store.delete(`logs/${date}`); }

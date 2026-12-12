@@ -1,3 +1,4 @@
+import { useTeam } from "../team/TeamGate";
 import { readLocalTheme, writeLocalTheme, type LocalTheme } from "../team/localTheme";
 import { FREE_BYTES, formatBytes } from "../logic/files";
 import { notificationsSupported, readReminder, registerSW, showLogNotification, writeReminder } from "../logic/reminder";
@@ -18,7 +19,9 @@ import { useAccount } from "../state/account";
 const FORMATS: DateFormatPref[] = ["d MMM yyyy", "MMM d, yyyy", "dd/MM/yyyy", "yyyy-MM-dd"];
 
 export function SettingsPage() {
-  const { data, saveSettings, mode, importBackup, mergeBackup, eraseAll } = useData();
+  const { data, teamData, saveSettings, mode, importBackup, mergeBackup, eraseAll } = useData();
+  // CHANGED (Deal Desk): restore and erase touch the whole team, so they are admin-only.
+  const team = useTeam();
   const ui = useUI();
   const s = data.settings;
   const file = useRef<HTMLInputElement>(null);
@@ -69,7 +72,7 @@ export function SettingsPage() {
       const d = (parsed?.data ?? parsed) as AppData;
       if (!d || typeof d !== "object" || !d.logs || !d.companies) throw new Error("This file isn’t a VC WorkLog backup.");
       const { mergeWorklog } = await import("../team/worklogMerge");
-      const { merged, summary: m } = mergeWorklog(data, d);
+      const { merged, summary: m } = mergeWorklog(teamData, d);
       const ok = await ui.confirm({ title: "Add this VC WorkLog data?", body: `Adds ${m.days} logged days (${m.entries} entries), ${m.companies} companies${m.matched ? ` (${m.matched} already here are kept)` : ""}, ${m.prospects} outreach rows, ${m.evals} evaluations, ${m.notes} notes and ${m.reminders} reminders. Nothing already here is removed.${m.filesLeftOut ? ` The ${m.filesLeftOut} uploaded files aren’t inside a backup, so they’re left out.` : ""}`, confirmLabel: "Add data" });
       if (!ok) return;
       await mergeBackup(merged);
@@ -146,7 +149,7 @@ export function SettingsPage() {
           <div><div style={{ fontWeight: 650 }}>Backup</div><div className="d">A full JSON copy of your logs, companies, notes and settings (uploaded files aren’t inside it; download those from Files). Keep one a week (you’ll get a reminder in Focus). {s.lastBackupAt ? <b>Last backup: {formatDate(s.lastBackupAt.slice(0, 10), s.dateFormat)}.</b> : <b>No backup yet.</b>}</div></div>
           <div className="row wrap">
             <button className="btn" onClick={backup}><Icon name="download" size={14} />Download backup</button>
-            <button className="btn" onClick={() => file.current?.click()}><Icon name="upload" size={14} />Restore from backup</button>
+            <button className="btn" disabled={!team.isAdmin} title={team.isAdmin ? undefined : "Admins only"} onClick={() => file.current?.click()}><Icon name="upload" size={14} />Restore from backup</button>
             <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void restore(f); e.target.value = ""; }} />
             <button className="btn" onClick={() => wlFile.current?.click()}><Icon name="plus" size={14} />Add VC WorkLog data</button>
             <input ref={wlFile} type="file" accept="application/json,.json" hidden aria-label="Choose a VC WorkLog backup" onChange={(e) => { const f = e.target.files?.[0]; if (f) void addWorklog(f); e.target.value = ""; }} />
@@ -158,7 +161,7 @@ export function SettingsPage() {
         </div>
         <div className="setting-row">
           <div><div style={{ fontWeight: 650, color: "var(--bad)" }}>Erase all data</div><div className="d">Permanently deletes every log, company and follow-up.</div></div>
-          <div><button className="btn danger" onClick={erase}><Icon name="trash" size={14} />Erase all data</button></div>
+          <div><button className="btn danger" disabled={!team.isAdmin} title={team.isAdmin ? undefined : "Admins only"} onClick={erase}><Icon name="trash" size={14} />Erase all data</button></div>
         </div>
       </div>
       <p className="faint" style={{ fontSize: 12, marginTop: 14 }}>Shortcuts: <span className="kbd">N</span> new activity · <span className="kbd">⌘K</span>/<span className="kbd">Ctrl K</span> search · <span className="kbd">⌘S</span> save log</p>

@@ -14,7 +14,8 @@ import { IS_WEB } from "../data/web";
  * set roles and emails (the hosted app matches the Google sign-in email) and reset passwords.
  */
 export function TeamPage() {
-  const { data, upsertMembers } = useData();
+  // Team counts come from everyone's data (counts only — nobody sees another person's private entries).
+  const { teamData: data, upsertMembers } = useData();
   const ui = useUI();
   const team = useTeam();
   const today = todayISO();
@@ -101,6 +102,36 @@ export function TeamPage() {
           );
         })}
       </div>
+      {/* CHANGED (Deal Desk): what's shared and what's private, in one place. */}
+      <section className="card card-pad privacy-card">
+        <h2>Who sees what</h2>
+        <div className="privacy-cols">
+          <div>
+            <h3><Icon name="user" size={14} />Shared with the team</h3>
+            <ul>
+              <li><b>Sourcing</b>: the whole tracker, so nobody reaches out twice</li>
+              <li><b>Ideas</b>, <b>Pipeline</b> and <b>Companies</b></li>
+              <li><b>IC</b>: notes, checklist, votes (hidden until you vote)</li>
+              <li><b>Evaluations</b> and <b>comments</b> on deals</li>
+              <li><b>Action items</b> given to someone (Team tab)</li>
+              <li><b>Templates</b> and files attached to a deal</li>
+              <li>Notes you mark <b>Shared with team</b></li>
+              <li><b>Team</b> page: counts only (open items, calls, outreach)</li>
+            </ul>
+          </div>
+          <div>
+            <h3><Icon name="device" size={14} />Only you</h3>
+            <ul>
+              <li><b>Today</b>, <b>Daily Log</b>, <b>Focus</b> and <b>Calendar</b></li>
+              <li><b>Follow-ups</b> and the <b>Outreach Sheet</b></li>
+              <li><b>Notes</b> (until you share one) and <b>Brain dump</b></li>
+              <li>Your own reminders (Action items → Mine)</li>
+              <li><b>Activity</b>, <b>Reports</b>, weekly and monthly summaries</li>
+              <li>Files not attached to a deal</li>
+            </ul>
+          </div>
+        </div>
+      </section>
       {!IS_WEB && <p className="faint" style={{ fontSize: 12.5, marginTop: 16 }}>In this preview everyone signs in by picking their name and a password. Once the Deal Desk is hosted, sign-in is with each person's Google account, matched by the emails above.</p>}
     </div>
   );

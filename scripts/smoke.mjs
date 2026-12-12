@@ -149,19 +149,55 @@ await nav("IC");
 await check("move a deal to IC and vote", async () => {
   await page.locator('select[aria-label="Deal to move to IC"]').selectOption({ index: 1 });
   await page.locator("button", { hasText: "Move to IC" }).click();
-  await page.locator(".ic-card").first().waitFor();
+  await page.locator(".ic-tile").first().click();
+  await page.locator(".dialog .ic-vote-btns").waitFor();
   await page.locator(".ic-vote-btns .chip", { hasText: "Invest" }).first().click();
   await page.locator(".ic-voter", { hasText: "Arham" }).first().waitFor();
 });
 await check("comment with an @mention", async () => {
-  const box = page.locator('.ic-card textarea[aria-label="Add a comment"]').first();
+  const box = page.locator('.dialog textarea[aria-label="Add a comment"]').first();
   await box.fill("Looks good. @Kev");
   await page.locator(".mention-pop button", { hasText: "Kevin" }).click();
   await box.press("End"); await box.type("can you check the cap table?");
   await box.press("Enter");
   await page.locator(".comment .mention", { hasText: "@Kevin" }).first().waitFor();
 });
-await page.screenshot({ path: "shots/ic.png", fullPage: true });
+await page.screenshot({ path: "shots/ic-open.png" });
+await page.keyboard.press("Escape");
+await page.screenshot({ path: "shots/ic.png" });
+
+// Private work: Arham logs a call; Kevin must not see it.
+await check("Arham writes a private note and a shared one", async () => {
+  await nav("Notes");
+  await page.locator('input[aria-label="Note title"]').fill("Privatecorp Labs thoughts");
+  await page.locator('textarea[aria-label="New note"]').fill("Only for me");
+  await page.locator("button", { hasText: "Add note" }).click();
+  await page.locator(".ncard", { hasText: "Privatecorp Labs thoughts" }).waitFor();
+  await page.locator('input[aria-label="Note title"]').fill("Team agenda for Monday");
+  await page.locator('textarea[aria-label="New note"]').fill("Shared");
+  await page.locator("button", { hasText: "Add note" }).click();
+  await page.locator(".ncard", { hasText: "Team agenda for Monday" }).click();
+  await page.locator('button[aria-label="Share with team"]').click();
+  await page.keyboard.press("Escape"); await page.waitForTimeout(500);
+});
+// Sourcing filters and column delete
+await check("sourcing filters by startup name and sector, and a column can be deleted", async () => {
+  await nav("Sourcing");
+  await page.locator('input[aria-label="Filter by startup name"]').fill("brew");
+  const n1 = await page.locator(".src-grid tbody tr").count();
+  if (n1 < 1 || n1 > 6) throw new Error("name filter rows " + n1);
+  await page.locator('input[aria-label="Filter by startup name"]').fill("");
+  await page.locator(".src-sector > button").click();
+  await page.locator(".src-sector-list label", { hasText: "Fintech" }).click();
+  await page.keyboard.press("Escape"); await page.locator("h1").click();
+  const cells = await page.locator(".src-grid tbody tr td:nth-child(5)").allInnerTexts();
+  if (!cells.length || cells.some((c) => !/fintech/i.test(c))) throw new Error("sector filter: " + cells.slice(0, 3));
+  await page.locator(".src-sector > button").click(); await page.locator(".src-sector-pop button", { hasText: "Clear" }).click(); await page.locator("h1").click();
+  await page.locator('button[aria-label="Sheet settings"]').click();
+  await page.locator('button[aria-label="Delete column Column K"]').click();
+  await page.locator(".dialog button", { hasText: "Done" }).click();
+  if (await page.locator(".src-grid th", { hasText: "Column K" }).count()) throw new Error("column still there");
+});
 
 // Kevin's view
 await signOut();
@@ -176,14 +212,22 @@ await page.screenshot({ path: "shots/kevin-bell.png" });
 await page.keyboard.press("Escape");
 await check("votes stay hidden until Kevin votes", async () => {
   await nav("IC");
+  await page.locator(".ic-tile").first().click();
+  await page.locator(".dialog .ic-vote-btns").waitFor();
   if (await page.locator(".ic-voter").count()) throw new Error("votes visible");
   await page.locator(".ic-vote-btns .chip", { hasText: "Need more" }).first().click();
   await page.locator(".ic-voter", { hasText: "Arham" }).first().waitFor();
 });
+await page.keyboard.press("Escape");
 await check("Kevin's action item is on his Mine tab", async () => {
   await nav("Action items");
   await page.locator(".rm-row", { hasText: "Kiranaflow MIS" }).waitFor();
   await page.locator(".rm-from", { hasText: "Arham" }).waitFor();
+});
+await check("Kevin sees the shared note but not Arham's private one", async () => {
+  await nav("Notes"); await page.waitForTimeout(400);
+  await page.locator(".ncard", { hasText: "Team agenda for Monday" }).waitFor();
+  if (await page.locator(".ncard", { hasText: "Privatecorp Labs thoughts" }).count()) throw new Error("private note visible to Kevin");
 });
 await check("Team page shows everyone", async () => { await nav("Team"); if ((await page.locator(".team-card").count()) < 5) throw new Error("cards"); });
 await page.screenshot({ path: "shots/team.png" });
@@ -219,7 +263,7 @@ await nav("Today"); await page.screenshot({ path: "shots/today.png" });
 await nav("Pipeline"); await page.screenshot({ path: "shots/pipeline.png" });
 await check("company page has a Comments tab with the IC comment", async () => {
   await nav("Companies");
-  await page.locator(".content").getByText("Kiranaflow").first().click();
+  await page.locator(".content").getByText("Kiranaflow", { exact: true }).first().click();
   if (!(await page.locator(".co-tabs").count())) await page.locator("button", { hasText: /^Open/ }).first().click();
   await page.locator(".co-tabs button", { hasText: "Comments" }).click();
   await page.locator(".comment").first().waitFor();
