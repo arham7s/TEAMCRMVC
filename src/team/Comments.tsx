@@ -1,7 +1,7 @@
+import { PersonDot } from "./Person";
 import { useMemo, useRef, useState } from "react";
 import { useData, useUI } from "../state/AppState";
 import { useTeam } from "./TeamGate";
-import { CompanyAvatar } from "../ui/primitives";
 import { Icon } from "../ui/Icon";
 import { uid } from "../lib/text";
 import { fmtAgo } from "./Notifications";
@@ -50,7 +50,7 @@ export function Comments({ companyId, compact }: { companyId: string; compact?: 
       <div className="comment-list">
         {shown.map((c) => (
           <div key={c.id} className="comment">
-            <CompanyAvatar name={team.nameOf(c.createdBy) || "?"} size="sm" />
+            <PersonDot name={team.nameOf(c.createdBy) || "?"} size={24} />
             <div className="comment-body">
               <div className="comment-meta"><b>{team.nameOf(c.createdBy)}</b><span className="faint">{fmtAgo(c.createdAt)}</span>
                 {(c.createdBy === team.me.id || team.isAdmin) && <button className="linklike faint" onClick={() => { void deleteComment(c.id); ui.toast("Comment deleted", { action: { label: "Undo", run: () => void upsertComment(c) } }); }}>Delete</button>}
@@ -67,7 +67,7 @@ export function Comments({ companyId, compact }: { companyId: string; compact?: 
               if (sugg.length && (e.key === "Tab" || e.key === "Enter")) { e.preventDefault(); pick(sugg[0].name); return; }
               if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void post(); }
             }} />
-          {sugg.length > 0 && <div className="mention-pop">{sugg.map((m) => <button key={m.id} onMouseDown={(e) => { e.preventDefault(); pick(m.name); }}><CompanyAvatar name={m.name} size="sm" />{m.name}</button>)}</div>}
+          {sugg.length > 0 && <div className="mention-pop">{sugg.map((m) => <button key={m.id} onMouseDown={(e) => { e.preventDefault(); pick(m.name); }}><PersonDot name={m.name} />{m.name}</button>)}</div>}
           <button className="btn primary sm" disabled={!text.trim()} onClick={() => void post()}>Post</button>
         </div>
       )}

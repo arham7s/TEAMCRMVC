@@ -156,7 +156,8 @@ export function lookup(ix: LookupIndex, q: string, limit = 30): Hit[] {
 
 /* --------------------------------------------------------------- helpers */
 
-export const rowDate = (s: SourcingSheet, r: SourcingRow) => (s.roles.date ? r.cells[s.roles.date] ?? "" : "") || r.createdAt.slice(0, 10);
+/** A row's date: its Date column; only sheets without one fall back to when the row was added (imported rows without a date don't count as "this week"). */
+export const rowDate = (s: SourcingSheet, r: SourcingRow) => (s.roles.date ? r.cells[s.roles.date] ?? "" : r.createdAt.slice(0, 10));
 export const isISO = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 export function newRow(sheet: SourcingSheet, cells: Record<string, string>, existing: SourcingRow[]): SourcingRow {

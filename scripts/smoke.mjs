@@ -77,10 +77,10 @@ await check("logging outbound warns about duplicates and fills name and date", a
 });
 await check("rows show where else a startup appears", async () => { if (!(await page.locator(".src-dup").count())) throw new Error("no badges"); });
 await check("per-person counts filter the sheet", async () => {
-  await page.locator(".src-person", { hasText: "Kevin" }).first().click();
+  await page.locator(".src-pill", { hasText: "Kevin" }).first().click();
   const n = await page.locator(".src-grid tbody tr").count();
   if (!n) throw new Error("no rows");
-  await page.locator(".src-person", { hasText: "Kevin" }).first().click();
+  await page.locator(".src-pill", { hasText: "Kevin" }).first().click();
 });
 await check("⌘K finds sourcing rows", async () => {
   await page.keyboard.press("Control+k");

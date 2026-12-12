@@ -1,10 +1,10 @@
+import { PersonDot } from "./Person";
 import { useMemo, useState } from "react";
 import { useData, useUI } from "../state/AppState";
 import { useTeam } from "./TeamGate";
 import { ROLE_LABEL, type Member, type Role } from "./types";
 import { addDays, todayISO } from "../lib/dates";
 import { uid } from "../lib/text";
-import { CompanyAvatar } from "../ui/primitives";
 import { Icon } from "../ui/Icon";
 import { IS_WEB } from "../data/web";
 
@@ -67,7 +67,7 @@ export function TeamPage() {
           return (
             <section key={m.id} className={`card team-card ${m.active === false ? "inactive" : ""}`}>
               <div className="team-head">
-                <CompanyAvatar name={m.name} size="lg" />
+                <PersonDot name={m.name} size={36} />
                 <div style={{ minWidth: 0, flex: 1 }}><b>{m.name}{m.id === team.me.id ? " (you)" : ""}</b><div className="faint">{ROLE_LABEL[m.role]}{m.active === false ? " · removed" : ""}{m.email ? ` · ${m.email}` : ""}</div></div>
               </div>
               <div className="team-stats">

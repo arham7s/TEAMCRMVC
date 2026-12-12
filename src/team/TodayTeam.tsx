@@ -6,6 +6,7 @@ import { isMine } from "../logic/reminders";
 import { stageOf } from "../domain/pipeline";
 import { companyStats } from "../logic/selectors";
 import { noticesFor } from "./Notifications";
+import { rowDate } from "./sourcing";
 import { Icon } from "../ui/Icon";
 
 /** Today page strip: the team's desk at a glance — new ideas, deals at IC, your action items, new notifications. */
@@ -32,10 +33,11 @@ export function TodayTeamStrip() {
     const shs = data.sourcingSheets ?? {};
     for (const r of Object.values(data.sourcing ?? {})) {
       const sh = shs[r.sheetId]; if (!sh) continue;
-      const d = (sh.roles.date && r.cells[sh.roles.date]) || r.createdAt.slice(0, 10);
-      if (d < wk || d > today) continue;
+      const d = rowDate(sh, r);
+      if (!d || d < wk || d > today) continue;
       srcWeek++;
-      if (r.createdBy === team.me.id || (sh.roles.manager && (r.cells[sh.roles.manager] ?? "").toLowerCase().includes(team.me.name.toLowerCase()))) srcMine++;
+      // "By you" = your name in the Sourcing Manager column (or, on sheets without one, rows you added).
+      if (sh.roles.manager ? (r.cells[sh.roles.manager] ?? "").toLowerCase().includes(team.me.name.toLowerCase()) : r.createdBy === team.me.id) srcMine++;
     }
     return { newIdeas, untouched, atIc: atIc.length, nextIc, mine: mine.length, late, toVote, unread, srcWeek, srcMine };
   }, [data, team, today]);

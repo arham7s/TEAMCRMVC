@@ -12,7 +12,7 @@ import { saveFile } from "../lib/download";
 import { addDays, formatDate, startOfWeek, todayISO } from "../lib/dates";
 import { normName, uid } from "../lib/text";
 import { Icon } from "../ui/Icon";
-import { CompanyAvatar, EmptyState, Modal } from "../ui/primitives";
+import { EmptyState, Modal } from "../ui/primitives";
 import { MoreMenu } from "../ui/MoreMenu";
 import { STAGE_LABEL, stageOf } from "../domain/pipeline";
 import type { Company } from "../domain/types";
@@ -212,13 +212,19 @@ export function SourcingPage() {
             {sheets.map((s) => <button key={s.id} role="tab" aria-selected={s.id === sheet.id} className={s.id === sheet.id ? "on" : ""} onClick={() => pick(s.id)}>{s.name}<span className="num">{(countBy.get(s.id) ?? 0).toLocaleString("en-IN")}</span></button>)}
           </div>
 
+          {/* CHANGED: one slim row — each person's count for the chosen period; click to filter. */}
           {people.length > 0 && (
             <div className="src-people" role="group" aria-label="By sourcing manager">
-              {people.map((p) => (
-                <button key={p.name} className={`src-person ${who?.toLowerCase() === p.name.toLowerCase() ? "on" : ""}`} onClick={() => setWho(who?.toLowerCase() === p.name.toLowerCase() ? null : p.name)}>
-                  <CompanyAvatar name={p.name} size="sm" /><span><b>{p.name}</b><span className="faint">{p.week} this week · {p.month} this month · {p.all.toLocaleString("en-IN")} total</span></span>
-                </button>
-              ))}
+              <span className="src-people-label">{period === "week" ? "This week" : period === "month" ? "This month" : period === "90" ? "Last 90 days" : "All time"}</span>
+              {people.filter((p) => (period === "week" ? p.week : period === "month" ? p.month : 1)).map((p) => {
+                const n = period === "week" ? p.week : period === "month" ? p.month : period === "90" ? undefined : p.all;
+                const on = who?.toLowerCase() === p.name.toLowerCase();
+                return (
+                  <button key={p.name} className={`src-pill ${on ? "on" : ""}`} aria-pressed={on} title={`${p.week} this week · ${p.month} this month · ${p.all.toLocaleString("en-IN")} in total`} onClick={() => setWho(on ? null : p.name)}>
+                    {p.name}{n !== undefined && <b className="num">{n.toLocaleString("en-IN")}</b>}
+                  </button>
+                );
+              })}
             </div>
           )}
 

@@ -1,3 +1,4 @@
+import { PersonDot } from "./Person";
 import { useMemo, useState } from "react";
 import type { AppData, Company, DealStage } from "../domain/types";
 import { useData, useUI } from "../state/AppState";
@@ -145,7 +146,7 @@ function ICCard({ c, stage, compact }: { c: Company; stage: DealStage; compact?:
               {showVotes ? (
                 <div className="ic-votes">
                   <div className="faint" style={{ fontSize: 12.5, margin: "6px 0" }}>{tally("yes")} invest · {tally("maybe")} need more · {tally("no")} pass</div>
-                  {team.members.map((m) => <div key={m.id} className="ic-voter"><CompanyAvatar name={m.name} size="sm" />{m.name}<span className={`ic-v ${votes[m.id]?.vote ?? ""}`}>{votes[m.id] ? VOTE_LABEL[votes[m.id].vote] : "Not voted"}</span></div>)}
+                  {team.members.map((m) => <div key={m.id} className="ic-voter"><PersonDot name={m.name} />{m.name}<span className={`ic-v ${votes[m.id]?.vote ?? ""}`}>{votes[m.id] ? VOTE_LABEL[votes[m.id].vote] : "Not voted"}</span></div>)}
                 </div>
               ) : <p className="faint" style={{ fontSize: 12.5, marginTop: 6 }}>{Object.keys(votes).length} of {team.members.length} have voted. Vote to see how the others voted.</p>}
               <label className="field" style={{ marginTop: 14 }}><span className="field-label">Conditions</span>

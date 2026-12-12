@@ -2,7 +2,6 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { useData } from "../state/AppState";
 import { useAccount } from "../state/account";
 import { IS_WEB } from "../data/web";
-import { CompanyAvatar } from "../ui/primitives";
 import { Icon } from "../ui/Icon";
 import lotus from "../assets/lotus.png";
 import { DEFAULT_TEAM, ROLE_LABEL, type Member } from "./types";
@@ -121,7 +120,7 @@ function SignIn({ members, onIn }: { members: Member[]; onIn: (id: string) => vo
             <div className="signin-list">
               {members.map((m) => (
                 <button key={m.id} className="signin-person" onClick={() => { setPick(m); setPw(""); setPw2(""); setErr(""); }}>
-                  <CompanyAvatar name={m.name} /><span><b>{m.name}</b><span className="faint">{ROLE_LABEL[m.role]}{m.pwHash ? "" : " · first sign-in"}</span></span><Icon name="right" size={15} />
+                  <span><b>{m.name}</b><span className="faint">{ROLE_LABEL[m.role]}{m.pwHash ? "" : " · first sign-in"}</span></span><Icon name="right" size={15} />
                 </button>
               ))}
             </div>

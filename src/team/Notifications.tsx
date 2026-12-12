@@ -1,9 +1,9 @@
+import { PersonDot } from "./Person";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AppData } from "../domain/types";
 import { useData, useUI, type Route } from "../state/AppState";
 import { useTeam } from "./TeamGate";
 import { Icon } from "../ui/Icon";
-import { CompanyAvatar } from "../ui/primitives";
 import { todayISO } from "../lib/dates";
 
 /**
@@ -71,7 +71,7 @@ export function NotificationBell() {
           <div className="bell-list">
             {list.map((n) => (
               <button key={n.key} className={`bell-item ${n.at > seen ? "new" : ""}`} onClick={() => { setOpen(false); ui.navigate(n.route); }}>
-                {n.who ? <CompanyAvatar name={n.who} size="sm" /> : <span className="pi-icon"><Icon name={n.icon} size={14} /></span>}
+                {n.who ? <PersonDot name={n.who} size={24} /> : <span className="pi-icon"><Icon name={n.icon} size={14} /></span>}
                 <span className="bell-text">{n.text}<span className="faint">{fmtAgo(n.at)}</span></span>
               </button>
             ))}

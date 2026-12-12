@@ -1,3 +1,4 @@
+import { PersonDot } from "../team/Person";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ISODate, Reminder } from "../domain/types";
 import { useData, useUI } from "../state/AppState";
@@ -6,7 +7,7 @@ import { useTeam } from "../team/TeamGate";
 import { notificationsSupported, showNotification } from "../logic/reminder";
 import { addDays, diffDays, formatDayMonth, fromISO, todayISO } from "../lib/dates";
 import { uid } from "../lib/text";
-import { Check, CompanyAvatar, Modal } from "./primitives";
+import { Check, Modal } from "./primitives";
 import { MoreMenu } from "./MoreMenu";
 import { Icon } from "./Icon";
 
@@ -139,10 +140,10 @@ export function ReminderRow({ r, showPerson = true }: { r: Reminder; showPerson?
       <Check on={!!r.done} onClick={() => void toggle()} label={r.done ? `Mark “${r.text}” not done` : `Mark “${r.text}” done`} />
       <button className="rm-text linklike" onClick={() => { setDraft(r); setEditing(true); }} title="Edit">{r.text}</button>
       <span className="rm-meta">
-        {toOther && <span className="rm-assignee" title={`Assigned to ${team.nameOf(r.assigneeId)}`}>→ <CompanyAvatar name={team.nameOf(r.assigneeId)} size="sm" />{team.nameOf(r.assigneeId)}</span>}
+        {toOther && <span className="rm-assignee" title={`Assigned to ${team.nameOf(r.assigneeId)}`}>→ {team.nameOf(r.assigneeId)}</span>}
         {fromOther && <span className="rm-from">from {team.nameOf(r.createdBy)}</span>}
         {r.nudgedAt && !r.done && (toOther || fromOther) && <span className="rm-nudged" title={`Reminded ${new Date(r.nudgedAt).toLocaleString("en-IN")}`}><Icon name="bell" size={11} />reminded</span>}
-        {showPerson && r.person && <span className="rm-person"><CompanyAvatar name={r.person} size="sm" />{r.person}</span>}
+        {showPerson && r.person && <span className="rm-person"><PersonDot name={r.person} size={18} />{r.person}</span>}
         {company && <span className="rm-co">{company.name}</span>}
         {dl.text && <span className={`rm-due ${dl.tone}`}>{r.time && !r.done && <Icon name="bell" size={11} />}{dl.text}</span>}
         {r.done && r.doneAt && <span className="rm-due">Done {formatDayMonth(r.doneAt.slice(0, 10))}</span>}

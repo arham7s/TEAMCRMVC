@@ -64,6 +64,8 @@ export interface DataApi {
   deleteSourcingRows(ids: string[]): Promise<void>;
   deleteComment(id: string): Promise<void>;
   importBackup(d: AppData): Promise<void>;
+  /** CHANGED (Deal Desk): add a VC WorkLog backup on top of what's here; nothing is deleted. */
+  mergeBackup(d: AppData): Promise<void>;
   eraseAll(): Promise<void>;
 }
 
@@ -314,6 +316,11 @@ export function DataProvider({ children, uid }: { children: ReactNode; uid?: str
       await need().deleteComments([id]);
     },
     async importBackup(d) { await need().importAll(d, dataRef.current); },
+    async mergeBackup(d) {
+      // Team data (sourcing, ideas, roster, comments) isn't part of a WorkLog backup — leave it untouched.
+      const rest: AppData = { ...d, sourcing: undefined, sourcingSheets: undefined, ideas: undefined, members: undefined, comments: undefined };
+      await need().importAll(rest, rest);
+    },
     async eraseAll() { await need().eraseAll(dataRef.current); },
   };
   return <DataCtx.Provider value={api}>{children}</DataCtx.Provider>;

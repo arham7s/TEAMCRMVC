@@ -1,5 +1,5 @@
+import { PersonDot } from "../team/Person";
 import { useTeam } from "../team/TeamGate";
-import { CompanyAvatar as Av } from "../ui/primitives";
 import { useMemo, useState } from "react";
 import type { EntryKind } from "../domain/types";
 import { useData, useUI } from "../state/AppState";
@@ -84,7 +84,7 @@ function FeedRow({ e, onCompany, onDay, by }: { e: ActivityEvent; onCompany: (id
     <div className={`feed-row ${kindClass}`}>
       <KindDot kind={e.countKind ?? e.kind} />
       <div className="fr-main">
-        <div className="fr-kind">{e.kind === "quick" ? `${e.label} · quick count` : e.label}{e.time ? ` · ${formatTime(e.time)}` : ""}{by && <span className="fr-by"> · <Av name={by} size="sm" />{by}</span>}</div>
+        <div className="fr-kind">{e.kind === "quick" ? `${e.label} · quick count` : e.label}{e.time ? ` · ${formatTime(e.time)}` : ""}{by && <span className="fr-by"> · <PersonDot name={by} size={16} />{by}</span>}</div>
         <div className="fr-title">
           {e.companyId && e.kind !== "other" ? <button className="linklike" style={{ fontWeight: 650 }} onClick={() => onCompany(e.companyId!)}>{e.companyName}</button> : e.headline}
         </div>

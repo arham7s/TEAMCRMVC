@@ -38,6 +38,8 @@ v2.0 is rebuilt on the **VC WorkLog** codebase, so the team gets every WorkLog f
 - **Activity.** Shows who logged each entry. Filter by person.
 - **Themes.** Your theme is saved on your own device.
 
+- **VC WorkLog data.** Settings → **Add VC WorkLog data** brings in a WorkLog backup on top of what's here: companies, logged days, outreach, evaluations, notes and reminders. Nothing already here is removed, and companies with the same name are matched rather than duplicated.
+
 ## From VC WorkLog (all kept)
 - Map: a mind map and a graph of companies.
 - Collapsible cards and filters, multi-select sector filter, saved views, deal table, next step and last touch.

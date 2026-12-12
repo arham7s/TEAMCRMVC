@@ -1,3 +1,4 @@
+import { PersonDot } from "./team/Person";
 import { evalProgress } from "./domain/evaluation";
 import { readReminder, registerSW, useLogReminder } from "./logic/reminder";
 import { openPreview, previewKind } from "./logic/decks";
@@ -573,7 +574,7 @@ function AccountBadge() {
   const team = useTeam();
   return (
     <div className="row me-badge" style={{ gap: 8, fontSize: 12, color: "var(--text-2)" }}>
-      <CompanyAvatar name={team.me.name} size="sm" />
+      <PersonDot name={team.me.name} size={26} />
       <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={acct?.email}><b style={{ color: "var(--text)" }}>{team.me.name}</b> · {team.me.role === "admin" ? "Admin" : team.me.role === "viewer" ? "Viewer" : "Member"}</span>
       <button className="btn ghost sm" onClick={team.signOut}>Sign out</button>
     </div>

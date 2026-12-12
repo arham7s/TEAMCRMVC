@@ -18,7 +18,7 @@ import { useAccount } from "../state/account";
 const FORMATS: DateFormatPref[] = ["d MMM yyyy", "MMM d, yyyy", "dd/MM/yyyy", "yyyy-MM-dd"];
 
 export function SettingsPage() {
-  const { data, saveSettings, mode, importBackup, eraseAll } = useData();
+  const { data, saveSettings, mode, importBackup, mergeBackup, eraseAll } = useData();
   const ui = useUI();
   const s = data.settings;
   const file = useRef<HTMLInputElement>(null);
@@ -57,6 +57,23 @@ export function SettingsPage() {
       if (!ok || !(await safetyCopy())) return;
       await importBackup({ logs: d.logs, companies: d.companies, followups: d.followups ?? {}, prospects: d.prospects ?? {}, notes: d.notes ?? {}, reminders: d.reminders, libTemplates: d.libTemplates, away: d.away ?? {}, folders: d.folders ?? {}, evals: d.evals, settings: { ...s, ...(d.settings ?? {}) } });
       ui.toast("Backup restored");
+    } catch (e) {
+      ui.toast((e as Error).message || "Couldn't read that file");
+    }
+  };
+  // CHANGED (Deal Desk): bring in a VC WorkLog backup without replacing the team's data.
+  const wlFile = useRef<HTMLInputElement>(null);
+  const addWorklog = async (f: File) => {
+    try {
+      const parsed = JSON.parse(await f.text());
+      const d = (parsed?.data ?? parsed) as AppData;
+      if (!d || typeof d !== "object" || !d.logs || !d.companies) throw new Error("This file isn’t a VC WorkLog backup.");
+      const { mergeWorklog } = await import("../team/worklogMerge");
+      const { merged, summary: m } = mergeWorklog(data, d);
+      const ok = await ui.confirm({ title: "Add this VC WorkLog data?", body: `Adds ${m.days} logged days (${m.entries} entries), ${m.companies} companies${m.matched ? ` (${m.matched} already here are kept)` : ""}, ${m.prospects} outreach rows, ${m.evals} evaluations, ${m.notes} notes and ${m.reminders} reminders. Nothing already here is removed.${m.filesLeftOut ? ` The ${m.filesLeftOut} uploaded files aren’t inside a backup, so they’re left out.` : ""}`, confirmLabel: "Add data" });
+      if (!ok) return;
+      await mergeBackup(merged);
+      ui.toast("VC WorkLog data added");
     } catch (e) {
       ui.toast((e as Error).message || "Couldn't read that file");
     }
@@ -131,6 +148,8 @@ export function SettingsPage() {
             <button className="btn" onClick={backup}><Icon name="download" size={14} />Download backup</button>
             <button className="btn" onClick={() => file.current?.click()}><Icon name="upload" size={14} />Restore from backup</button>
             <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void restore(f); e.target.value = ""; }} />
+            <button className="btn" onClick={() => wlFile.current?.click()}><Icon name="plus" size={14} />Add VC WorkLog data</button>
+            <input ref={wlFile} type="file" accept="application/json,.json" hidden aria-label="Choose a VC WorkLog backup" onChange={(e) => { const f = e.target.files?.[0]; if (f) void addWorklog(f); e.target.value = ""; }} />
           </div>
         </div>
         <div className="setting-row">
