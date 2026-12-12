@@ -3,6 +3,7 @@ import type { AnyEntry, AppData, Company, DailyLog, EntryKind, Followup, ISODate
 import { DEFAULT_SETTINGS } from "../domain/types";
 import type { CollectionSnapshot, DocStore, Unsubscribe } from "./docStore";
 import type { Comment, Idea, Member } from "../team/types";
+import type { SourcingRow, SourcingSheet } from "../team/sourcing";
 import { currentMemberId, stamp } from "../team/session";
 /** CHANGED (Deal Desk): every saved record carries who created / last changed it. */
 const st = <T extends object>(list: T[]) => list.map(stamp);
@@ -18,7 +19,7 @@ const st = <T extends object>(list: T[]) => list.map(stamp);
  *   meta/settings            Settings
  * A `null` item is a tombstone (deep-merge cannot remove keys).
  */
-const COLS = ["logs", "companies", "followups", "prospects", "files", "evals", "ideas", "comments", "meta"] as const;
+const COLS = ["logs", "companies", "followups", "prospects", "files", "evals", "ideas", "comments", "sourcing", "meta"] as const;
 
 /** Raw bytes per stored chunk. Base64 makes it ~800 KB, safely under Firestore's 1 MiB document limit. */
 export const CHUNK_BYTES = 600 * 1024;
@@ -108,6 +109,8 @@ export class Repository {
         members: flattenBuckets<Member>({ team: (snaps.meta!["team"] ?? {}) as Record<string, unknown> }),
         ideas: flattenBuckets<Idea>(snaps.ideas!),
         comments: flattenBuckets<Comment>(snaps.comments!),
+        sourcingSheets: flattenBuckets<SourcingSheet>({ s: (snaps.meta!["sourcingSheets"] ?? {}) as Record<string, unknown> }),
+        sourcing: flattenBuckets<SourcingRow>(snaps.sourcing!),
         settings: { ...DEFAULT_SETTINGS, ...(settingsBody ?? {}) },
       });
     };
@@ -248,6 +251,16 @@ export class Repository {
     await Promise.all(groupBy(ids, bucketOf).map(([b, items]) =>
       this.store.merge(`ideas/${b}`, { items: Object.fromEntries(items.map((id) => [id, null])) })));
   }
+  upsertSourcingSheets(list: SourcingSheet[]) { return this.store.merge("meta/sourcingSheets", { items: Object.fromEntries(st(list).map((n) => [n.id, n])) }); }
+  deleteSourcingSheet(id: string) { return this.store.merge("meta/sourcingSheets", { items: { [id]: null } }); }
+  async upsertSourcingRows(list: SourcingRow[]) {
+    await Promise.all(groupBy(st(list), (p) => bucketOf(p.id)).map(([b, items]) =>
+      this.store.merge(`sourcing/${b}`, { items: Object.fromEntries(items.map((p) => [p.id, p])) })));
+  }
+  async deleteSourcingRows(ids: string[]) {
+    await Promise.all(groupBy(ids, bucketOf).map(([b, items]) =>
+      this.store.merge(`sourcing/${b}`, { items: Object.fromEntries(items.map((id) => [id, null])) })));
+  }
   async upsertComments(list: Comment[]) {
     await Promise.all(groupBy(st(list), (p) => bucketOf(p.id)).map(([b, items]) =>
       this.store.merge(`comments/${b}`, { items: Object.fromEntries(items.map((p) => [p.id, p])) })));
@@ -278,6 +291,8 @@ export class Repository {
     if (d.ideas && Object.keys(d.ideas).length) await this.upsertIdeas(Object.values(d.ideas));
     if (d.comments && Object.keys(d.comments).length) await this.upsertComments(Object.values(d.comments));
     if (d.members && Object.keys(d.members).length) await this.upsertMembers(Object.values(d.members));
+    if (d.sourcingSheets && Object.keys(d.sourcingSheets).length) await this.upsertSourcingSheets(Object.values(d.sourcingSheets));
+    if (d.sourcing && Object.keys(d.sourcing).length) await this.upsertSourcingRows(Object.values(d.sourcing));
     await this.saveSettings(d.settings);
     const gone = <T,>(cur: Record<string, T> | undefined, next: Record<string, T> | undefined) => Object.keys(cur ?? {}).filter((id) => !(next ?? {})[id]);
     for (const date of gone(current.logs, d.logs)) await this.deleteLog(date);
@@ -312,6 +327,9 @@ export class Repository {
     await Promise.all([...ib].map((b) => this.store.delete(`ideas/${b}`)));
     const cb2 = new Set(Object.keys(current.comments ?? {}).map(bucketOf));
     await Promise.all([...cb2].map((b) => this.store.delete(`comments/${b}`)));
+    const sb = new Set(Object.keys(current.sourcing ?? {}).map(bucketOf));
+    await Promise.all([...sb].map((b) => this.store.delete(`sourcing/${b}`)));
+    await this.store.delete("meta/sourcingSheets");
   }
 }
 

@@ -196,8 +196,8 @@ export function IdeasPage() {
 }
 
 /** One spreadsheet cell: shows the value, turns into an input on click, saves on blur / Enter. */
-function EditCell({ value, kind, options, onSave, readOnly, cls, warn }: {
-  value: string | number | undefined; kind: "text" | "long" | "date" | "num" | "select"; options?: string[]; onSave: (v: string) => void; readOnly?: boolean; cls?: string; warn?: string;
+export function EditCell({ value, kind, options, onSave, readOnly, cls, warn }: {
+  value: string | number | undefined; kind: "text" | "long" | "date" | "num" | "select" | "combo"; options?: string[]; onSave: (v: string) => void; readOnly?: boolean; cls?: string; warn?: string;
 }) {
   const [editing, setEditing] = useState(false);
   const shown = value === undefined || value === null ? "" : String(value);
@@ -219,6 +219,8 @@ function EditCell({ value, kind, options, onSave, readOnly, cls, warn }: {
       <option value="">—</option>{[...new Set([...(options ?? []), ...(shown && !options?.includes(shown) ? [shown] : [])])].map((o) => <option key={o} value={o}>{o}</option>)}
     </select>
   );
+  // A dropdown that still accepts a new value (sourcing tracker columns).
+  if (kind === "combo") { const lid = `dl-${Math.random().toString(36).slice(2, 8)}`; return <><input className="ig-input" autoFocus list={lid} value={v} onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={keys} /><datalist id={lid}>{(options ?? []).map((o) => <option key={o} value={o} />)}</datalist></>; }
   if (kind === "long") return <textarea className="ig-input long" autoFocus value={v} onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={keys} rows={3} />;
   return <input className="ig-input" autoFocus type={kind === "date" ? "date" : kind === "num" ? "number" : "text"} value={v} onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={keys} />;
 }

@@ -8,6 +8,7 @@ const html = readFileSync("dist-artifact/index.html");
 const server = createServer((_, res) => { res.writeHead(200, { "content-type": "text/html" }); res.end(html); }).listen(4181);
 mkdirSync("shots", { recursive: true });
 const IDEAS = process.argv[2] ?? "../ddtest/Ideas sample.xlsx";
+const SOURCING = process.argv[3] ?? "../ddtest/Sourcing sample.xlsx";
 
 const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
 const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 } });
@@ -36,6 +37,57 @@ await check("sign-in screen lists the five teammates", async () => {
 await page.screenshot({ path: "shots/signin.png" });
 await check("first sign-in sets a password", async () => { await signIn("Arham", "secret123", true); await page.locator(".me-badge", { hasText: "Arham" }).waitFor(); });
 await page.screenshot({ path: "shots/today-empty.png" });
+
+// Sourcing tracker
+await nav("Sourcing");
+await check("sourcing imports every tab (Interns unticked)", async () => {
+  await page.locator('input[aria-label="Choose a sourcing tracker file"]').setInputFiles(SOURCING);
+  await page.locator(".dialog", { hasText: "Import the sourcing tracker" }).waitFor();
+  const off = await page.locator(".src-import-row.off").count();
+  if (off !== 1) throw new Error(`${off} unticked`);
+  const t0 = Date.now();
+  await page.locator(".dialog button.primary").click();
+  await page.locator(".src-grid tbody tr").first().waitFor({ timeout: 60000 });
+  console.log("       import took", Date.now() - t0, "ms; tabs:", (await page.locator(".src-tabs").innerText()).replace(/\n/g, " "));
+});
+await page.screenshot({ path: "shots/sourcing.png" });
+await check("Check a company finds who already logged it", async () => {
+  await page.locator('input[aria-label="Check a company"]').fill("kiranaflow");
+  await page.locator(".src-verdict.seen").waitFor();
+  if ((await page.locator(".src-hit").count()) < 2) throw new Error("expected outbound + inbound hits");
+});
+await page.screenshot({ path: "shots/sourcing-check.png" });
+await check("an unknown company is clear to contact", async () => {
+  await page.locator('input[aria-label="Check a company"]').fill("Zentrova Robotics");
+  await page.locator(".src-verdict.clear").waitFor();
+});
+await check("logging outbound warns about duplicates and fills name and date", async () => {
+  await page.locator('input[aria-label="Check a company"]').fill("");
+  await page.locator("button", { hasText: "Log outbound" }).click();
+  const d = page.locator(".dialog");
+  await d.locator("input").first().waitFor();
+  await d.locator(".field", { hasText: "Startup Name" }).locator("input").fill("Brewbox");
+  await d.locator(".src-warn", { hasText: "Already logged" }).waitFor();
+  await d.locator(".field", { hasText: "Startup Name" }).locator("input").fill("Zentrova Robotics");
+  await d.locator(".src-ok").waitFor();
+  const mgr = await d.locator(".field", { hasText: "Sourcing Manager" }).locator("input").inputValue();
+  if (mgr !== "Arham") throw new Error("manager " + mgr);
+  await d.locator("button.primary", { hasText: "Log it" }).click();
+  await page.locator(".src-grid .ig-cell", { hasText: "Zentrova Robotics" }).first().waitFor();
+});
+await check("rows show where else a startup appears", async () => { if (!(await page.locator(".src-dup").count())) throw new Error("no badges"); });
+await check("per-person counts filter the sheet", async () => {
+  await page.locator(".src-person", { hasText: "Kevin" }).first().click();
+  const n = await page.locator(".src-grid tbody tr").count();
+  if (!n) throw new Error("no rows");
+  await page.locator(".src-person", { hasText: "Kevin" }).first().click();
+});
+await check("⌘K finds sourcing rows", async () => {
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("Ledgerline");
+  await page.getByText("Check “Ledgerline” in every tracker").waitFor();
+  await page.keyboard.press("Escape");
+});
 
 // Ideas
 await nav("Ideas");
@@ -159,7 +211,7 @@ await check("evaluation sheet has a Summary view", async () => {
 await page.screenshot({ path: "shots/eval-summary.png" });
 
 // Every page opens without errors
-for (const p of ["Today", "Pipeline", "Focus", "Daily Log", "Calendar", "Follow-ups", "Notes", "Templates", "Files", "Companies", "Founders", "Outreach Sheet", "Activity", "Reports", "Map", "Settings"]) {
+for (const p of ["Sourcing", "Today", "Pipeline", "Focus", "Daily Log", "Calendar", "Follow-ups", "Notes", "Templates", "Files", "Companies", "Founders", "Outreach Sheet", "Activity", "Reports", "Map", "Settings"]) {
   await check(`${p} opens`, async () => { await nav(p); await page.locator(".content").waitFor(); await page.waitForTimeout(200); });
 }
 await nav("Map"); await page.waitForTimeout(600); await page.screenshot({ path: "shots/map.png" });

@@ -51,7 +51,7 @@ Then:
 ## Build commands
 - `npm run build`: hosted web app, output in `dist/`.
 - `npm run build:preview`: single-file preview, output in `dist-artifact/index.html`.
-- `npm run smoke`: browser check of the team features (36 checks). Needs `/usr/bin/google-chrome`.
+- `npm run smoke`: browser check of the team features (44 checks). Needs `/usr/bin/google-chrome`.
 
 ## GitHub Pages (current setup)
 The repo `arham7s/TEAMCRMVC` builds and publishes itself on every push to `main`, using `.github/workflows/pages.yml`.

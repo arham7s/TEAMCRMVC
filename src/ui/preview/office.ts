@@ -51,7 +51,8 @@ const fmtNum = (v: string) => {
   return String(Math.round(n * 1e6) / 1e6);
 };
 
-export async function readXlsx(bytes: Uint8Array): Promise<SheetData[]> {
+/** CHANGED (Deal Desk): imports pass a higher row cap than the preview. */
+export async function readXlsx(bytes: Uint8Array, maxRows = MAX_ROWS): Promise<SheetData[]> {
   const zip = await open(bytes);
   const ss: string[] = [];
   const sst = await readText(zip, "xl/sharedStrings.xml");
@@ -89,7 +90,7 @@ export async function readXlsx(bytes: Uint8Array): Promise<SheetData[]> {
       const ref = c.getAttribute("r");
       if (!ref) continue;
       const { r, c: col } = cellRC(ref);
-      if (r >= MAX_ROWS || col >= MAX_COLS) { truncated = true; continue; }
+      if (r >= maxRows || col >= MAX_COLS) { truncated = true; continue; }
       const ty = c.getAttribute("t"), v = kids(c, "v")[0]?.textContent ?? "";
       let val: string;
       if (ty === "s") val = ss[Number(v)] ?? "";

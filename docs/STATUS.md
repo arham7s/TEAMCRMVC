@@ -3,7 +3,7 @@
 v2.0 is rebuilt on the VC WorkLog codebase. The v0.13 source was lost when the build workspace was
 reset, and no copy of the zip could be found. Every VC WorkLog feature is included, with a team layer on top.
 
-Checks: `npm run smoke` runs 36 browser checks in Chrome, all passing. They cover:
+Checks: `npm run smoke` runs 44 browser checks in Chrome, all passing. They cover:
 - sign-in
 - Ideas import, edit, pipeline and pass
 - assigning an action item, then Remind
@@ -20,6 +20,7 @@ The real Ideas tracker imports as 197 Inbound + 41 Mails rows (checked locally; 
 
 | Feature | Status |
 |---|---|
+| Sourcing tracker: every visible tab imported with its own columns; real H2 file reads as Outbound 2,345, Inbound 1,043, Startup Meeting 1,041, Events 53, Incubators 25 and 21 rows (about 2 s, ~1.9 MB); hidden tabs skipped. Check-a-company across the tracker, Ideas and pipeline; Log outbound with duplicate warning; "also in" badges; per-person counts; inline edit; paste; re-import skips existing rows; export | Built and tested |
 | Sign-in: pick your name; the first sign-in sets a salted password; 14-day session. Hosted: Google sign-in matched to Team emails | Built and tested (preview). Hosted mode written, not run |
 | Roles: Admin, Member, Viewer. Viewers can't change anything; the roster is admin-only | Built and tested |
 | Every record stamped with who created it and who last changed it | Built and tested |

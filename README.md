@@ -7,6 +7,13 @@ v2.0 is rebuilt on the **VC WorkLog** codebase, so the team gets every WorkLog f
 ## Team layer (new in Deal Desk)
 - **Sign-in and roles.** Admin, Member or Viewer. Every record remembers who added it and who last changed it.
   Viewers can see everything but can't change anything.
+- **Sourcing.** The H2 sourcing tracker as one shared workbook. Outbound, Inbound, Startup Meeting, Events and Incubators come in from Excel with their own columns.
+  - **Check a company** shows whether anyone has already logged a startup: who, when, which sheet and what happened. It searches by name or website across the tracker, Ideas and the pipeline.
+  - **Log outbound** fills in today's date and your name, and warns about duplicates as you type.
+  - Each row shows the other sheets it also appears in.
+  - Per-person counts for this week and this month; click a name to filter.
+  - Status filters, paste rows, re-import an updated workbook (rows already here are skipped), export back to Excel, and move a row to the pipeline.
+  - ⌘K searches the tracker too.
 - **Ideas.** The Ideas tracker workbook, with its Inbound and Mails tabs, the same columns and the same dropdowns.
   - Edit any cell in place.
   - Paste rows from Excel, or import or export the whole workbook (both tabs at once).

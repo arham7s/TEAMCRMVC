@@ -55,11 +55,12 @@ const AnalyticsPage = lazy(() => import("./pages/Analytics").then((m) => ({ defa
 const MonthlySummaryPage = lazy(() => import("./pages/Summaries").then((m) => ({ default: m.MonthlySummaryPage })));
 const WeeklySummaryPage = lazy(() => import("./pages/Summaries").then((m) => ({ default: m.WeeklySummaryPage })));
 const ExportPage = lazy(() => import("./pages/ExportPage").then((m) => ({ default: m.ExportPage })));
+const SourcingPage = lazy(() => import("./team/SourcingPage").then((m) => ({ default: m.SourcingPage })));
 const IdeasPage = lazy(() => import("./team/IdeasPage").then((m) => ({ default: m.IdeasPage })));
 const ICPage = lazy(() => import("./team/ICPage").then((m) => ({ default: m.ICPage })));
 const TeamPage = lazy(() => import("./team/TeamPage").then((m) => ({ default: m.TeamPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
-const PAGE_MODULES = [() => import("./team/IdeasPage"), () => import("./team/ICPage"), () => import("./team/TeamPage"), () => import("./pages/Templates"), () => import("./pages/Reminders"), () => import("./pages/Evaluations"), () => import("./pages/DailyLog"), () => import("./pages/Companies"), () => import("./pages/Founders"), () => import("./pages/MapPage"), () => import("./pages/Pipeline"), () => import("./pages/Notes"), () => import("./pages/Files"), () => import("./pages/Followups"), () => import("./pages/OutreachSheet"), () => import("./pages/Calendar"), () => import("./pages/Activity"), () => import("./pages/Analytics"), () => import("./pages/Summaries"), () => import("./pages/SettingsPage")];
+const PAGE_MODULES = [() => import("./team/SourcingPage"), () => import("./team/IdeasPage"), () => import("./team/ICPage"), () => import("./team/TeamPage"), () => import("./pages/Templates"), () => import("./pages/Reminders"), () => import("./pages/Evaluations"), () => import("./pages/DailyLog"), () => import("./pages/Companies"), () => import("./pages/Founders"), () => import("./pages/MapPage"), () => import("./pages/Pipeline"), () => import("./pages/Notes"), () => import("./pages/Files"), () => import("./pages/Followups"), () => import("./pages/OutreachSheet"), () => import("./pages/Calendar"), () => import("./pages/Activity"), () => import("./pages/Analytics"), () => import("./pages/Summaries"), () => import("./pages/SettingsPage")];
 function prefetchPages() {
   const run = () => PAGE_MODULES.forEach((load, i) => setTimeout(() => void load().catch(() => undefined), i * 120));
   const w = window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void };
@@ -91,6 +92,7 @@ try {
 // CHANGED (Deal Desk): team sections first — Ideas tracker, Pipeline, IC, Action items.
 const NAV: { page: Page; label: string; icon: string; group?: string }[] = [
   { page: "dashboard", label: "Today", icon: "dashboard", group: "Deal desk" },
+  { page: "sourcing", label: "Sourcing", icon: "search" },
   { page: "ideas", label: "Ideas", icon: "star" },
   { page: "pipeline", label: "Pipeline", icon: "pipeline" },
   { page: "ic", label: "IC", icon: "ics" },
@@ -362,6 +364,7 @@ function PageSwitch() {
     case "export": return <ExportPage />;
     case "settings": return <SettingsPage />;
     case "ideas": return <IdeasPage />;
+    case "sourcing": return <SourcingPage />;
     case "ic": return <ICPage />;
     case "team": return <TeamPage />;
   }
@@ -505,6 +508,11 @@ function CommandPalette({ onClose }: { onClose: () => void }) {
       Object.values(data.notes ?? {}).filter((n) => has(`${n.text} ${(n.companyIds ?? []).map((id) => data.companies[id]?.name ?? "").join(" ")} ${n.with ?? ""}`, w))
         .sort((a, b) => Number(!!a.done) - Number(!!b.done) || b.createdAt.localeCompare(a.createdAt)).slice(0, 6)
         .forEach((n) => out.push({ key: "n-" + n.id, group: "Notes", title: noteTitleOf(n), sub: [(n.companyIds ?? []).map((id) => data.companies[id]?.name).filter(Boolean).join(", "), n.pinned ? "Pinned" : "", n.done ? "Discussed" : ""].filter(Boolean).join(" · ") || undefined, icon: n.pinned ? "pin" : "edit", run: () => go({ page: "notes", q: q.trim() }) }));
+      // CHANGED (Deal Desk): sourcing tracker rows, with a one-click "have we seen this?" check.
+      const shs = data.sourcingSheets ?? {};
+      const srcHits = Object.values(data.sourcing ?? {}).filter((r) => { const sh = shs[r.sheetId]; return sh?.roles.startup && (r.cells[sh.roles.startup] ?? "").toLowerCase().includes(ql); }).slice(0, 6);
+      if (ql.length >= 2) out.push({ key: "src-check", group: "Sourcing", title: `Check “${q.trim()}” in every tracker`, sub: "Who has logged it, when, and what happened", icon: "search", run: () => go({ page: "sourcing", q: q.trim(), nonce: Date.now() }) });
+      srcHits.forEach((r) => { const sh = shs[r.sheetId]!; const R = sh.roles; out.push({ key: "sr-" + r.id, group: "Sourcing", title: r.cells[R.startup!], sub: [sh.name, R.date && r.cells[R.date], R.manager && r.cells[R.manager], R.status && r.cells[R.status]].filter(Boolean).join(" · "), icon: "pipeline", run: () => go({ page: "sourcing", q: r.cells[R.startup!], nonce: Date.now() }) }); });
       founderDirectory(data).filter((f) => has(`${f.name} ${f.email ?? ""}`, w)).slice(0, 5)
         .forEach((f) => out.push({ key: "fd-" + f.key, group: "Founders", title: f.name, sub: [...f.companies.map((c) => c.company.name), ...f.prospectOnly].join(", "), icon: "user", run: () => go({ page: "founders", q: f.name }) }));
       Object.values(data.libTemplates ?? {}).filter((t) => `${t.title} ${t.category}`.toLowerCase().includes(ql)).slice(0, 5)

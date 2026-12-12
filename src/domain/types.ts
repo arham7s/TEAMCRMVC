@@ -1,5 +1,6 @@
 import type { Evaluation } from "./evaluation";
 import type { Comment, ICInfo, Idea, Member } from "../team/types";
+import type { SourcingRow, SourcingSheet } from "../team/sourcing";
 /**
  * Domain model for VCats Deal Desk.
  *
@@ -391,6 +392,9 @@ export interface AppData {
   members?: Record<string, Member>;
   ideas?: Record<string, Idea>;
   comments?: Record<string, Comment>;
+  /** CHANGED (Deal Desk): the sourcing tracker workbook (Outbound, Inbound, Startup Meeting…). */
+  sourcingSheets?: Record<string, SourcingSheet>;
+  sourcing?: Record<string, SourcingRow>;
   settings: Settings;
 }
 
