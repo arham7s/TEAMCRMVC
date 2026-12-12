@@ -299,5 +299,10 @@ export function founderDirectory(d: AppData): Founder[] {
       if (!f.prospectOnly.includes(p.company)) f.prospectOnly.push(p.company);
     });
   }
+  // CHANGED (Deal Desk): details typed in on the Founders page win.
+  for (const f of by.values()) {
+    const c = d.founderContacts?.[f.key];
+    if (c) { if (c.email !== undefined) f.email = c.email || undefined; if (c.phone !== undefined) f.phone = c.phone || undefined; if (c.linkedin !== undefined) f.linkedin = c.linkedin || undefined; }
+  }
   return [...by.values()].sort((a, b) => (b.last?.date ?? "").localeCompare(a.last?.date ?? "") || a.name.localeCompare(b.name));
 }

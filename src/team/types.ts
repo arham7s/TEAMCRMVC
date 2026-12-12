@@ -92,6 +92,28 @@ export const IDEA_COLUMNS: Record<IdeaSheet, { key: keyof Idea; label: string; w
   ],
 };
 
+/* ------------------------------------------------------- Contacts (shared) */
+
+/** Contact details typed in by hand on the Founders page (they win over what's on the company). */
+export interface FounderContact { key: string; email?: string; phone?: string; linkedin?: string; updatedAt: string; updatedBy?: string; createdBy?: string }
+
+/** IC members the team reaches out to. */
+export interface ICMember {
+  id: string;
+  name: string;
+  firm?: string;
+  role?: string;
+  phone?: string;
+  email?: string;
+  linkedin?: string;
+  focus?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  createdBy?: string;
+  updatedBy?: string;
+}
+
 /* --------------------------------------------------------------- Comments */
 
 export interface Comment extends Stamp {

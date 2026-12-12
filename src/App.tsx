@@ -56,6 +56,7 @@ const AnalyticsPage = lazy(() => import("./pages/Analytics").then((m) => ({ defa
 const MonthlySummaryPage = lazy(() => import("./pages/Summaries").then((m) => ({ default: m.MonthlySummaryPage })));
 const WeeklySummaryPage = lazy(() => import("./pages/Summaries").then((m) => ({ default: m.WeeklySummaryPage })));
 const ExportPage = lazy(() => import("./pages/ExportPage").then((m) => ({ default: m.ExportPage })));
+const ICMembersPage = lazy(() => import("./team/ICMembersPage").then((m) => ({ default: m.ICMembersPage })));
 const SourcingPage = lazy(() => import("./team/SourcingPage").then((m) => ({ default: m.SourcingPage })));
 const IdeasPage = lazy(() => import("./team/IdeasPage").then((m) => ({ default: m.IdeasPage })));
 const ICPage = lazy(() => import("./team/ICPage").then((m) => ({ default: m.ICPage })));
@@ -109,6 +110,7 @@ const NAV: { page: Page; label: string; icon: string; group?: string }[] = [
   { page: "files", label: "Files", icon: "folder" },
   { page: "companies", label: "Companies", icon: "building", group: "Records" },
   { page: "founders", label: "Founders", icon: "user" },
+  { page: "icmembers", label: "IC members", icon: "ics" },
   { page: "prospects", label: "Outreach Sheet", icon: "sheet" },
   { page: "activity", label: "Activity", icon: "activity" },
   // CHANGED: one Reports item (Week / Month / Analytics tabs inside); Export lives in Settings.
@@ -256,6 +258,8 @@ function Shell() {
   const active = NAV_ALIAS[ui.route.page] ?? ui.route.page;
   // CHANGED: icon-only sidebar, remembered on this device.
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem("dealdesk.navCollapsed") === "1"; } catch { return false; } });
+  const [closedGroups, setClosedGroups] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("dealdesk.navGroups") ?? "[]") as string[]; } catch { return []; } });
+  const toggleGroup = (g: string) => setClosedGroups((cur) => { const next = cur.includes(g) ? cur.filter((x) => x !== g) : [...cur, g]; try { localStorage.setItem("dealdesk.navGroups", JSON.stringify(next)); } catch { /* ignore */ } return next; });
   const toggleCollapsed = () => setCollapsed((v) => { try { localStorage.setItem("dealdesk.navCollapsed", v ? "0" : "1"); } catch { /* ignore */ } return !v; });
 
   return (
@@ -268,10 +272,18 @@ function Shell() {
           <button className="icon-btn collapse-btn desktop-only" onClick={toggleCollapsed} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}><Icon name={collapsed ? "right" : "left"} size={15} /></button>
         </div>
         <nav className="nav">
-          {NAV.map((n, i) => (
+          {/* CHANGED (Deal Desk): each section can be collapsed (remembered on this device); the open page stays visible. */}
+          {(() => { let g = ""; return NAV.map((n, i) => {
+            if (n.group) g = n.group;
+            const shut = !collapsed && closedGroups.includes(g) && active !== n.page;
+            return (
             <div key={n.page + i}>
-              {n.group && <div className="nav-group-label">{n.group}</div>}
-              {n.label && <button className={`nav-item ${active === n.page ? "active" : ""}`} aria-current={active === n.page ? "page" : undefined} title={collapsed ? n.label : undefined}
+              {n.group && (collapsed ? <div className="nav-group-label">{n.group}</div> : (
+                <button className="nav-group-label nav-group-btn" aria-expanded={!closedGroups.includes(n.group)} onClick={() => toggleGroup(n.group!)}>
+                  {n.group}<Icon name={closedGroups.includes(n.group) ? "right" : "down"} size={12} />
+                </button>
+              ))}
+              {n.label && !shut && <button className={`nav-item ${active === n.page ? "active" : ""}`} aria-current={active === n.page ? "page" : undefined} title={collapsed ? n.label : undefined}
                 onClick={() => go({ page: n.page, date: n.page === "log" ? todayISO() : undefined })}>
                 <Icon name={n.icon} size={16} /><span className="nav-label">{n.label}</span>
                 {n.page === "followups" && pending > 0 && <span className="badge brand">{pending}</span>}
@@ -280,7 +292,7 @@ function Shell() {
                   : counts[n.page] !== undefined && n.page !== "followups" && <span className="nav-count num">{counts[n.page]}</span>}
               </button>}
             </div>
-          ))}
+            ); }); })()}
         </nav>
         <div className="sidebar-foot">
           {IS_WEB && <SyncBadge />}
@@ -311,7 +323,8 @@ function Shell() {
         </main>
       </div>
       {/* CHANGED: phone tab bar (replaces the floating "Log today" button) */}
-      <nav className="tabbar mobile-only" aria-label="Quick navigation">
+      {/* CHANGED (Deal Desk): the same bar on desktop, as a floating dock (hidden on the Daily Log, which has its own save bar). */}
+      <nav className={`tabbar mobile-only ${active === "log" ? "" : "dock"} ${collapsed ? "dock-wide" : ""}`} aria-label="Quick navigation">
         {([["dashboard", "Today", "dashboard"], ["log", "Log", "log"]] as const).map(([p, l, i]) => (
           <button key={p} className={`tab ${active === p ? "on" : ""}`} aria-current={active === p ? "page" : undefined} onClick={() => go({ page: p, date: p === "log" ? todayISO() : undefined })}><Icon name={i} size={20} /><span>{l}</span></button>
         ))}
@@ -319,7 +332,7 @@ function Shell() {
         {([["companies", "Companies", "building"], ["notes", "Notes", "edit"]] as const).map(([p, l, i]) => (
           <button key={p} className={`tab ${active === p ? "on" : ""}`} aria-current={active === p ? "page" : undefined} onClick={() => go({ page: p })}><Icon name={i} size={20} /><span>{l}</span></button>
         ))}
-        <button className={`tab ${menuOpen ? "on" : ""}`} onClick={() => setMenuOpen(true)}><Icon name="menu" size={20} /><span>More</span></button>
+        <button className={`tab ${menuOpen ? "on" : ""}`} onClick={() => (window.matchMedia("(max-width: 900px)").matches ? setMenuOpen(true) : ui.setPaletteOpen(true))}><Icon name="menu" size={20} /><span>More</span></button>
       </nav>
       {ui.paletteOpen && <CommandPalette onClose={() => ui.setPaletteOpen(false)} />}
       {ui.newActivityOpen && <NewActivityMenu onClose={() => ui.setNewActivityOpen(false)} />}
@@ -366,6 +379,7 @@ function PageSwitch() {
     case "settings": return <SettingsPage />;
     case "ideas": return <IdeasPage />;
     case "sourcing": return <SourcingPage />;
+    case "icmembers": return <ICMembersPage />;
     case "ic": return <ICPage />;
     case "team": return <TeamPage />;
   }

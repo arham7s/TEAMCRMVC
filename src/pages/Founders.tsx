@@ -9,17 +9,20 @@ import { matchScore } from "../lib/text";
 import { linkedinUrl } from "../logic/prospects";
 import { CompanyAvatar, EmptyState, useEscape } from "../ui/primitives";
 import { Icon } from "../ui/Icon";
-import { ago } from "../ui/DealBits";
-import { diffDays, todayISO } from "../lib/dates";
 import { FounderBriefButton } from "../ui/FounderBrief";
+import { EditCell } from "../team/IdeasPage";
+import type { FounderContact } from "../team/types";
 
 export function FoundersPage() {
-  const { data } = useData();
+  const { data, upsertFounderContact } = useData();
   const ui = useUI();
   const all = useMemo(() => founderDirectory(data), [data]);
+  // CHANGED (Deal Desk): type a founder's email, phone or LinkedIn straight into the list.
+  const saveContact = (f: Founder, p: Partial<FounderContact>) =>
+    upsertFounderContact({ ...(data.founderContacts?.[f.key] ?? { key: f.key }), email: f.email ?? "", phone: f.phone ?? "", linkedin: f.linkedin ?? "", ...data.founderContacts?.[f.key], ...p, key: f.key, updatedAt: new Date().toISOString() })
+      .then(() => ui.toast(`Saved for ${f.name}`)).catch((e) => ui.toast(String((e as Error).message ?? e)));
   const [q, setQ] = useState(ui.route.q ?? "");
   const [open, setOpen] = useState<string | null>(null);
-  const today = todayISO();
   const list = q.trim()
     ? all.filter((f) => matchScore(f.name, q) || f.companies.some((c) => matchScore(c.company.name, q)) || f.prospectOnly.some((p) => matchScore(p, q)) || matchScore(f.email ?? "", q))
     : all;
@@ -41,14 +44,15 @@ export function FoundersPage() {
       ) : (
         <div className="card table-card">
           <table className="data-table">
-            <thead><tr><th>Founder</th><th>Companies</th><th className="hide-sm">Contact</th><th className="r">Last touch</th></tr></thead>
+            <thead><tr><th>Founder</th><th>Companies</th><th>Email</th><th className="hide-sm">Contact</th><th className="hide-sm">LinkedIn</th></tr></thead>
             <tbody>
               {list.map((f) => (
                 <tr key={f.key} tabIndex={0} onClick={() => setOpen(f.key)} onKeyDown={(e) => { if (e.key === "Enter") setOpen(f.key); }}>
                   <td><div className="row" style={{ gap: 9 }}><span className="avatar sm founder-av">{f.name.split(/\s+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase()}</span><b>{f.name}</b>{f.companies.length + f.prospectOnly.length > 1 && <span className="pill info">{f.companies.length + f.prospectOnly.length} companies</span>}</div></td>
                   <td><div className="fd-cos">{f.companies.map((c) => <span key={c.company.id} className={`fd-co st-${c.stage}`}><span className="sw" />{c.company.name}<span className="faint"> · {STAGE_LABEL[c.stage]}</span></span>)}{f.prospectOnly.map((p) => <span key={p} className="fd-co prospect">{p}<span className="faint"> · outreach sheet</span></span>)}</div></td>
-                  <td className="hide-sm faint">{[f.email, f.phone].filter(Boolean).join(" · ") || (f.linkedin ? "LinkedIn" : "—")}</td>
-                  <td className="r faint num">{f.last ? ago(diffDays(today, f.last.date)) : "—"}</td>
+                  <td className="fd-edit" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}><EditCell value={f.email} kind="text" onSave={(v) => void saveContact(f, { email: v })} /></td>
+                  <td className="fd-edit hide-sm" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}><EditCell value={f.phone} kind="text" onSave={(v) => void saveContact(f, { phone: v })} /></td>
+                  <td className="fd-edit hide-sm" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}><EditCell value={f.linkedin} kind="text" onSave={(v) => void saveContact(f, { linkedin: v })} /></td>
                 </tr>
               ))}
             </tbody>
@@ -77,6 +81,7 @@ function FounderDrawer({ f, onClose }: { f: Founder; onClose: () => void }) {
           <button className="icon-btn" onClick={onClose} aria-label="Close"><Icon name="x" /></button>
         </div>
         <div className="drawer-body stack lg">
+          <ContactEditor f={f} />
           {(f.email || f.phone || f.linkedin) && (
             <section className="stack sm" style={{ fontSize: 13 }}>
               {f.email && <a href={`mailto:${f.email}`} className="row" style={{ gap: 8 }}><Icon name="mail" size={14} />{f.email}</a>}
@@ -110,5 +115,27 @@ function FounderDrawer({ f, onClose }: { f: Founder; onClose: () => void }) {
         </div>
       </aside>
     </div>
+  );
+}
+
+/** CHANGED (Deal Desk): edit a founder's email, phone and LinkedIn by hand. */
+function ContactEditor({ f }: { f: Founder }) {
+  const { data, upsertFounderContact } = useData();
+  const ui = useUI();
+  const [email, setEmail] = useState(f.email ?? "");
+  const [phone, setPhone] = useState(f.phone ?? "");
+  const [li, setLi] = useState(f.linkedin ?? "");
+  const dirty = email !== (f.email ?? "") || phone !== (f.phone ?? "") || li !== (f.linkedin ?? "");
+  const save = async () => {
+    await upsertFounderContact({ ...data.founderContacts?.[f.key], key: f.key, email: email.trim(), phone: phone.trim(), linkedin: li.trim(), updatedAt: new Date().toISOString() });
+    ui.toast("Contact saved");
+  };
+  return (
+    <section className="fd-contact">
+      <label className="field"><span className="field-label">Email</span><input className="input sm" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="founder@company.com" /></label>
+      <label className="field"><span className="field-label">Contact number</span><input className="input sm" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 …" /></label>
+      <label className="field"><span className="field-label">LinkedIn</span><input className="input sm" value={li} onChange={(e) => setLi(e.target.value)} placeholder="linkedin.com/in/…" /></label>
+      {dirty && <button className="btn primary sm" onClick={() => void save()}>Save contact</button>}
+    </section>
   );
 }

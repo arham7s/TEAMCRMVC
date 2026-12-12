@@ -1,5 +1,5 @@
 import type { Evaluation } from "./evaluation";
-import type { Comment, ICInfo, Idea, Member } from "../team/types";
+import type { Comment, FounderContact, ICInfo, ICMember, Idea, Member } from "../team/types";
 import type { SourcingRow, SourcingSheet } from "../team/sourcing";
 /**
  * Domain model for VCats Deal Desk.
@@ -399,6 +399,9 @@ export interface AppData {
   /** CHANGED (Deal Desk): the sourcing tracker workbook (Outbound, Inbound, Startup Meeting…). */
   sourcingSheets?: Record<string, SourcingSheet>;
   sourcing?: Record<string, SourcingRow>;
+  /** CHANGED (Deal Desk): hand-typed founder contact details, and the IC members directory. */
+  founderContacts?: Record<string, FounderContact>;
+  icMembers?: Record<string, ICMember>;
   settings: Settings;
 }
 

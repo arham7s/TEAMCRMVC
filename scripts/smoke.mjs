@@ -254,8 +254,30 @@ await check("evaluation sheet has a Summary view", async () => {
 });
 await page.screenshot({ path: "shots/eval-summary.png" });
 
+await check("IC members: add one and type their email", async () => {
+  await nav("IC members");
+  await page.locator("button", { hasText: "Add IC member" }).first().click();
+  await page.locator(".ig-input").fill("Meera Kapoor"); await page.keyboard.press("Enter");
+  const row = page.locator("tr", { hasText: "Meera Kapoor" });
+  await row.locator("td").nth(3).locator(".ig-cell").click();
+  await page.locator(".ig-input").fill("meera@example.com"); await page.keyboard.press("Enter");
+  await row.locator(".ig-cell", { hasText: "meera@example.com" }).waitFor();
+});
+await check("sidebar sections collapse", async () => {
+  await page.locator(".nav-group-btn", { hasText: "Reports" }).click();
+  if (await page.locator(".sidebar .nav-item", { hasText: /^Map/ }).count()) throw new Error("Reports still open");
+  await page.locator(".nav-group-btn", { hasText: "Reports" }).click();
+  await page.locator(".sidebar .nav-item", { hasText: /^Map/ }).waitFor();
+});
+await check("Daily Log uses the full width without a calendar", async () => {
+  await nav("Daily Log");
+  const w = await page.locator(".log-main").evaluate((el) => el.getBoundingClientRect().width);
+  const c = await page.locator(".content").evaluate((el) => el.getBoundingClientRect().width);
+  if (w < c * 0.8) throw new Error(`log ${w} of ${c}`);
+});
+
 // Every page opens without errors
-for (const p of ["Sourcing", "Today", "Pipeline", "Focus", "Daily Log", "Calendar", "Follow-ups", "Notes", "Templates", "Files", "Companies", "Founders", "Outreach Sheet", "Activity", "Reports", "Map", "Settings"]) {
+for (const p of ["Sourcing", "Today", "Pipeline", "Focus", "Daily Log", "Calendar", "Follow-ups", "Notes", "Templates", "Files", "Companies", "Founders", "IC members", "Outreach Sheet", "Activity", "Reports", "Map", "Settings"]) {
   await check(`${p} opens`, async () => { await nav(p); await page.locator(".content").waitFor(); await page.waitForTimeout(200); });
 }
 await nav("Map"); await page.waitForTimeout(600); await page.screenshot({ path: "shots/map.png" });

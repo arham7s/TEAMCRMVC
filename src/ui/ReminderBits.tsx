@@ -79,8 +79,9 @@ export function ReminderAdd({ compact, autoFocus, focusKey }: { compact?: boolea
       {bulk !== null && <BulkAddModal initial={bulk} onClose={() => setBulk(null)} />}
       {(text.trim() || !compact) && (
         <div className="rm-add-fields">
+          {/* CHANGED (Deal Desk): pick the person from a list (teammates and people you've used before). */}
           <label className="rm-field"><Icon name="user" size={13} />
-            <input list="rm-people" value={person} onChange={(e) => { setTouched((t) => ({ ...t, person: true })); setPerson(e.target.value); }} placeholder="Person" aria-label="Person" />
+            <PersonSelect value={person} people={people} onChange={(v) => { setTouched((t) => ({ ...t, person: true })); setPerson(v); }} />
           </label>
           <label className="rm-field rm-assign"><Icon name="flag" size={13} />
             <select value={assignee} onChange={(e) => setAssignee(e.target.value)} aria-label="Assign to">
@@ -127,7 +128,7 @@ export function ReminderRow({ r, showPerson = true }: { r: Reminder; showPerson?
     return (
       <form className="rm-row editing" onSubmit={(e) => { e.preventDefault(); commit(); }} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setEditing(false); } }}>
         <input className="input sm rm-edit-text" autoFocus value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} aria-label="Reminder" />
-        <input className="input sm" list="rm-people" value={draft.person ?? ""} onChange={(e) => setDraft({ ...draft, person: e.target.value })} placeholder="Person" aria-label="Person" />
+        <span className="input sm rm-person-sel"><PersonSelect value={draft.person ?? ""} people={knownPeople(data)} onChange={(v) => setDraft({ ...draft, person: v })} /></span>
         <input className="input sm" type="date" value={draft.due ?? ""} onChange={(e) => setDraft({ ...draft, due: e.target.value })} aria-label="Due date" />
         <input className="input sm" type="time" value={draft.time ?? ""} onChange={(e) => setDraft({ ...draft, time: e.target.value })} aria-label="Time" />
         <button type="button" className="btn ghost sm" onClick={() => setEditing(false)}>Cancel</button>
@@ -290,5 +291,26 @@ export function BulkAddModal({ initial = "", onClose }: { initial?: string; onCl
         </>
       )}
     </Modal>
+  );
+}
+
+/** CHANGED (Deal Desk): a dropdown of people — teammates first, then everyone used before — with "Someone else…" for a new name. */
+export function PersonSelect({ value, people, onChange }: { value: string; people: string[]; onChange: (v: string) => void }) {
+  const [typing, setTyping] = useState(false);
+  const opts = [...new Set([...people, ...(value ? [value] : [])])];
+  if (typing) {
+    return (
+      <span className="rm-person-new">
+        <input autoFocus value={value} onChange={(e) => onChange(e.target.value)} placeholder="Name" aria-label="Person" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setTyping(false); } }} />
+        <button type="button" className="icon-btn" aria-label="Back to the list" onClick={() => setTyping(false)}><Icon name="x" size={12} /></button>
+      </span>
+    );
+  }
+  return (
+    <select value={value} aria-label="Person" onChange={(e) => { if (e.target.value === "__new") { onChange(""); setTyping(true); } else onChange(e.target.value); }}>
+      <option value="">No one</option>
+      {opts.map((p) => <option key={p} value={p}>{p}</option>)}
+      <option value="__new">Someone else…</option>
+    </select>
   );
 }

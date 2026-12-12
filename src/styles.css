@@ -2689,3 +2689,27 @@ span.view-tab > button:first-child { padding-right: 4px; }
 .privacy-cols h3 { display: flex; align-items: center; gap: 6px; font-size: 13.5px; margin-bottom: 8px; color: var(--text-2); }
 .privacy-cols ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; }
 @media (max-width: 760px) { .privacy-cols { grid-template-columns: 1fr; } }
+.fd-edit { padding: 0 !important; min-width: 150px; }
+.fd-edit .ig-cell { color: var(--text-2); }
+.fd-contact { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; }
+.fd-contact .field:first-child { grid-column: 1 / -1; }
+.fd-contact .btn { grid-column: 1 / -1; justify-self: start; }
+.nav-group-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; background: none; font-family: inherit; cursor: pointer; text-align: left; border-radius: 6px; }
+.nav-group-btn svg { opacity: 0; transition: opacity .15s; }
+.nav-group-btn:hover { color: var(--text-2); }
+.nav-group-btn:hover svg, .nav-group-btn[aria-expanded="false"] svg, .nav-group-btn:focus-visible svg { opacity: 1; }
+.log-layout:has(> .log-aside:empty) { grid-template-columns: minmax(0, 1fr); } .log-aside:empty { display: none; }
+.rm-field select { border: 0; background: none; font: inherit; font-size: 12.5px; color: var(--text); outline: 0; cursor: pointer; min-width: 0; flex: 1; }
+.rm-person-new { display: inline-flex; align-items: center; gap: 4px; flex: 1; min-width: 0; }
+.rm-person-new input { border: 0; background: none; outline: 0; font: inherit; font-size: 12.5px; color: var(--text); min-width: 0; flex: 1; }
+.rm-person-new .icon-btn { width: 18px; height: 18px; }
+.rm-person-sel { display: inline-flex; align-items: center; min-width: 130px; }
+.rm-person-sel select { border: 0; background: none; font: inherit; color: var(--text); outline: 0; width: 100%; }
+/* Desktop dock: the phone tab bar, floating at the bottom of the page */
+@media (min-width: 901px) {
+  .tabbar.dock { display: flex !important; left: calc(var(--sidebar-w) + (100vw - var(--sidebar-w)) / 2); right: auto; transform: translateX(-50%); bottom: 14px; width: 420px; padding: 6px 8px 7px; border: 1px solid var(--border); border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.12); }
+  .tabbar.dock.dock-wide { left: calc(68px + (100vw - 68px) / 2); }
+  .tabbar.dock .tab { font-size: 11px; padding: 4px 0 2px; }
+  .tabbar.dock .tab-plus span { width: 44px; height: 44px; margin-top: -16px; border-radius: 14px; }
+  .shell:has(~ .tabbar.dock) .content, .content { padding-bottom: 96px; }
+}
