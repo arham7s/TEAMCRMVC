@@ -133,13 +133,12 @@ export function FunnelPage() {
   const f = useMemo(() => funnel(data), [data]);
   const h = useMemo(() => sectorHeatmap(data), [data]);
   const [by, setBy] = useState<"people" | "sources">("people");
-  const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
   const Table = ({ rows }: { rows: FunnelRow[] }) => (
     <div className="table-scroll">
       <table className="data-table fn-table">
-        <thead><tr><th>{by === "people" ? "Person" : "Source"}</th>{FUNNEL.map((s) => <th key={s} className="r">{s}</th>)}<th className="r">Logged → IC</th></tr></thead>
+        <thead><tr><th>{by === "people" ? "Person" : "Source"}</th>{FUNNEL.map((s) => <th key={s} className="r">{s}</th>)}</tr></thead>
         <tbody>{rows.map((r) => (
-          <tr key={r.label}><td><b>{r.label}</b></td>{r.counts.map((c, i) => <td key={i} className="r num">{c.toLocaleString("en-IN")}{i > 0 && <span className="faint fn-pct"> {pct(c, r.counts[i - 1])}</span>}</td>)}<td className="r num"><b>{pct(r.counts[3], r.counts[0])}</b></td></tr>
+          <tr key={r.label}><td><b>{r.label}</b></td>{r.counts.map((c, i) => <td key={i} className="r num">{c.toLocaleString("en-IN")}</td>)}</tr>
         ))}</tbody>
       </table>
     </div>
@@ -152,13 +151,13 @@ export function FunnelPage() {
           <div className="fn-steps">
             {FUNNEL.map((s, i) => (
               <div key={s} className="fn-step" style={{ ["--w" as string]: `${Math.max(8, (f.total[i] / f.total[0]) * 100)}%` }}>
-                <span>{s}</span><b className="num">{f.total[i].toLocaleString("en-IN")}</b>{i > 0 && <span className="faint">{pct(f.total[i], f.total[i - 1])} of previous</span>}<i />
+                <span>{s}</span><b className="num">{f.total[i].toLocaleString("en-IN")}</b><i />
               </div>
             ))}
           </div>
           <section className="card card-pad" style={{ marginTop: 16 }}>
             <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
-              <h2>Conversion by {by === "people" ? "person" : "source"}</h2>
+              <h2>Funnel by {by === "people" ? "person" : "source"}</h2>
               <Segmented value={by} onChange={setBy} options={[{ value: "people", label: "By person" }, { value: "sources", label: "By source" }]} />
             </div>
             <Table rows={by === "people" ? f.people : f.sources} />
