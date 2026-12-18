@@ -1,3 +1,4 @@
+import { withDemo } from "../team/demoData";
 import { useTeam } from "../team/TeamGate";
 import { readLocalTheme, writeLocalTheme, type LocalTheme } from "../team/localTheme";
 import { FREE_BYTES, formatBytes } from "../logic/files";
@@ -154,6 +155,11 @@ export function SettingsPage() {
             <button className="btn" onClick={() => wlFile.current?.click()}><Icon name="plus" size={14} />Add VC WorkLog data</button>
             <input ref={wlFile} type="file" accept="application/json,.json" hidden aria-label="Choose a VC WorkLog backup" onChange={(e) => { const f = e.target.files?.[0]; if (f) void addWorklog(f); e.target.value = ""; }} />
           </div>
+        </div>
+        {/* CHANGED (Deal Desk): fictional demo workspace for showing the team */}
+        <div className="setting-row">
+          <div><div style={{ fontWeight: 650 }}>Demo data</div><div className="d">Adds a fictional team workspace: 36 startups across the sourcing tracker, Ideas, a pipeline with owners, two deals at IC with votes, IC members, comments and action items. Nothing you've added is removed. Erase all data clears it.</div></div>
+          <div><button className="btn" onClick={async () => { await importBackup(withDemo(teamData)); try { localStorage.setItem("dealdesk.demoLoaded", "1"); } catch { /* ignore */ } ui.toast("Demo data loaded"); }}><Icon name="quick" size={14} />Load demo data</button></div>
         </div>
         <div className="setting-row">
           <div><div style={{ fontWeight: 650 }}>Export reports</div><div className="d">Your work history as a spreadsheet or a shareable PDF summary.</div></div>

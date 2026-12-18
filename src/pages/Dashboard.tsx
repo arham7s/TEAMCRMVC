@@ -8,7 +8,7 @@ import { PreCallBrief } from "../ui/PreCallBrief";
 import { EndOfDayCard } from "../ui/DraftDay";
 import { GoingColdCard } from "../ui/GoingCold";
 import { ChecklistCard } from "../ui/ReminderBits";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { AnyEntry, CountKind, Followup } from "../domain/types";
 import { COUNT_KINDS, KIND_META, PRIORITIES, optionLabel, optionTone } from "../domain/options";
 import { useData, useUI } from "../state/AppState";
@@ -26,10 +26,10 @@ import { QuickLogBar } from "../ui/QuickLogBar";
 import { DigestBanner } from "../ui/QuickCapture";
 import { NextUpCard } from "./Focus";
 import { STAGES, stageOf } from "../domain/pipeline";
-import { sampleData } from "../logic/sampleData";
+import { withDemo } from "../team/demoData";
 
 export function DashboardPage() {
-  const { data, importBackup } = useData();
+  const { data, teamData, importBackup } = useData();
   const ui = useUI();
   const today = todayISO();
   const log = data.logs[today];
@@ -45,6 +45,19 @@ export function DashboardPage() {
   const fmt = data.settings.dateFormat;
 
   const logToday = () => ui.navigate({ page: "log", date: today });
+  // CHANGED (Deal Desk): fictional team demo data — loaded once on an empty workspace, or from the button.
+  const loadDemo = async (auto = false) => {
+    setSeeding(true);
+    try { await importBackup(withDemo(teamData)); try { localStorage.setItem("dealdesk.demoLoaded", "1"); } catch { /* ignore */ } ui.toast(auto ? "Demo data loaded (all fictional) — erase it any time in Settings" : "Demo data loaded — erase it any time in Settings"); }
+    catch (e) { ui.toast(String((e as Error).message ?? e)); }
+    finally { setSeeding(false); }
+  };
+  const emptyWorkspace = !Object.keys(teamData.companies).length && !Object.keys(teamData.sourcing ?? {}).length && !Object.keys(teamData.ideas ?? {}).length;
+  useEffect(() => {
+    let seen = "1"; try { seen = localStorage.getItem("dealdesk.demoLoaded") ?? ""; } catch { /* ignore */ }
+    if (emptyWorkspace && !seen && !seeding) void loadDemo(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [emptyWorkspace]);
 
   if (!everLogged) {
     return (
@@ -57,8 +70,8 @@ export function DashboardPage() {
         <div className="row wrap">
           <button className="btn primary lg" onClick={() => ui.navigate({ page: "ideas" })}><Icon name="star" size={16} />Import the Ideas tracker</button>
           <button className="btn lg" onClick={logToday}><Icon name="log" size={16} />Log Today’s Work</button>
-          <button className="btn lg" disabled={seeding} onClick={async () => { setSeeding(true); try { await importBackup(sampleData(data.settings)); ui.toast("Sample data loaded — erase it any time in Settings"); } finally { setSeeding(false); } }}>
-            <Icon name="quick" size={16} />{seeding ? "Loading…" : "Explore with sample data"}
+          <button className="btn lg" disabled={seeding} onClick={() => void loadDemo()}>
+            <Icon name="quick" size={16} />{seeding ? "Loading…" : "Load demo data"}
           </button>
         </div>
         <div className="welcome-steps">

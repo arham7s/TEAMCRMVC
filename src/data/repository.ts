@@ -304,6 +304,10 @@ export class Repository {
     if (d.members && Object.keys(d.members).length) await this.upsertMembers(Object.values(d.members));
     if (d.sourcingSheets && Object.keys(d.sourcingSheets).length) await this.upsertSourcingSheets(Object.values(d.sourcingSheets));
     if (d.sourcing && Object.keys(d.sourcing).length) await this.upsertSourcingRows(Object.values(d.sourcing));
+    // CHANGED: shared meta docs (IC members, claims, founder contacts) come along too.
+    if (d.icMembers && Object.keys(d.icMembers).length) await this.upsertICMembers(Object.values(d.icMembers));
+    if (d.founderContacts && Object.keys(d.founderContacts).length) await this.upsertFounderContacts(Object.values(d.founderContacts));
+    if (d.claims && Object.keys(d.claims).length) await this.store.merge("meta/claims", { items: d.claims });
     await this.saveSettings(d.settings);
     const gone = <T,>(cur: Record<string, T> | undefined, next: Record<string, T> | undefined) => Object.keys(cur ?? {}).filter((id) => !(next ?? {})[id]);
     for (const date of gone(current.logs, d.logs)) await this.deleteLog(date);
@@ -341,6 +345,7 @@ export class Repository {
     const sb = new Set(Object.keys(current.sourcing ?? {}).map(bucketOf));
     await Promise.all([...sb].map((b) => this.store.delete(`sourcing/${b}`)));
     await this.store.delete("meta/sourcingSheets");
+    for (const k of ["icMembers", "claims", "founderContacts"]) await this.store.delete(`meta/${k}`);
   }
 }
 

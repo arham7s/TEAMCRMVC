@@ -14,6 +14,7 @@ const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome"
 const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 } });
 const page = await ctx.newPage();
 page.setDefaultTimeout(8000);
+await page.addInitScript(() => { try { localStorage.setItem("dealdesk.demoLoaded", "1"); } catch {} });
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
