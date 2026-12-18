@@ -4,7 +4,7 @@ import { useAccount } from "../state/account";
 import { IS_WEB } from "../data/web";
 import { Icon } from "../ui/Icon";
 import lotus from "../assets/lotus.png";
-import { DEFAULT_TEAM, ROLE_LABEL, type Member } from "./types";
+import { DEFAULT_TEAM, FORMER_MEMBERS, ROLE_LABEL, type Member } from "./types";
 import { hashPassword, newSalt, readSession, setCurrent, writeSession } from "./session";
 
 /**
@@ -46,6 +46,16 @@ export function TeamGate({ children }: { children: ReactNode }) {
     seeded.current = true;
     const t = now();
     void upsertMembers(DEFAULT_TEAM.map((m) => ({ ...m, createdAt: t, updatedAt: t })));
+  }, [all, upsertMembers]);
+
+  // CHANGED: Raunak, Hargun and Sujal have left — retire them once in workspaces that still list them.
+  const retired = useRef(false);
+  useEffect(() => {
+    if (retired.current) return;
+    const gone = Object.values(all).filter((m) => m.active !== false && FORMER_MEMBERS.test(m.name.trim()));
+    if (!gone.length) return;
+    retired.current = true;
+    void upsertMembers(gone.map((m) => ({ ...m, active: false, updatedAt: now() })));
   }, [all, upsertMembers]);
 
   const members = useMemo(() => Object.values(all).filter((m) => m.active !== false).sort((a, b) => (a.role === "admin" ? -1 : 0) - (b.role === "admin" ? -1 : 0) || a.name.localeCompare(b.name)), [all]);

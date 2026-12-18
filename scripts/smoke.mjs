@@ -31,10 +31,10 @@ const signIn = async (name, pw, first) => {
 const signOut = async () => { await page.locator(".me-badge button", { hasText: "Sign out" }).click(); await page.locator(".signin").waitFor(); };
 
 await page.goto("http://localhost:4181/");
-await check("sign-in screen lists the five teammates", async () => {
+await check("sign-in screen lists the three teammates", async () => {
   await page.locator(".signin").waitFor({ timeout: 15000 });
   const n = await page.locator(".signin-person").count();
-  if (n !== 5) throw new Error(`${n} people`);
+  if (n !== 3) throw new Error(`${n} people`);
 });
 await page.screenshot({ path: "shots/signin.png" });
 await check("first sign-in sets a password", async () => { await signIn("Arham", "secret123", true); await page.locator(".me-badge", { hasText: "Arham" }).waitFor(); });
@@ -247,7 +247,7 @@ await check("Kevin sees the shared note but not Arham's private one", async () =
   await page.locator(".ncard", { hasText: "Team agenda for Monday" }).waitFor();
   if (await page.locator(".ncard", { hasText: "Privatecorp Labs thoughts" }).count()) throw new Error("private note visible to Kevin");
 });
-await check("Team page shows everyone", async () => { await nav("Team"); if ((await page.locator(".team-card").count()) < 5) throw new Error("cards"); });
+await check("Team page shows everyone", async () => { await nav("Team"); const n = await page.locator(".team-card").count(); if (n !== 3) throw new Error(`${n} cards`); if (await page.locator(".team-card", { hasText: /Raunak|Hargun/ }).count()) throw new Error("former members shown"); });
 await check("Kevin sees Arham's claim and logging the same startup alerts both", async () => {
   await nav("Sourcing");
   await page.locator('input[aria-label="Check a company"]').fill("Zentrova Robotics");
@@ -297,6 +297,17 @@ await check("IC members: add one and type their email", async () => {
   await row.locator("td").nth(3).locator(".ig-cell").click();
   await page.locator(".ig-input").fill("meera@example.com"); await page.keyboard.press("Enter");
   await row.locator(".ig-cell", { hasText: "meera@example.com" }).waitFor();
+});
+await check("IC members: type a deal name into Deals sent", async () => {
+  const row = page.locator("tr", { hasText: "Meera Kapoor" });
+  const inp = row.locator('input[aria-label="Add a deal sent"]');
+  await inp.fill("kirana");
+  await page.locator(".ds-pop button", { hasText: "Kiranaflow" }).click();
+  await row.locator(".ds-chip", { hasText: "Kiranaflow" }).waitFor();
+  await page.screenshot({ path: "shots/deals-sent.png" });
+  await row.locator('button[aria-label="Remove Kiranaflow"]').click();
+  await page.waitForTimeout(300);
+  if (await row.locator(".ds-chip", { hasText: "Kiranaflow" }).count()) throw new Error("not removed");
 });
 await check("IC: log outreach to an IC member and download the IC pack", async () => {
   await nav("IC");
@@ -350,12 +361,23 @@ await check("deal owner, whose move, follow and hand over", async () => {
   await page.locator(".content").getByText("Kiranaflow", { exact: true }).first().click();
   if (!(await page.locator(".co-tabs").count())) await page.locator("button", { hasText: /^Open/ }).first().click();
   await page.locator("button", { hasText: "Hand over" }).click();
-  await page.locator(".dialog select").selectOption({ label: "Raunak" });
+  await page.locator(".dialog select").selectOption({ label: "Reshma" });
   await page.locator(".dialog textarea").fill("Waiting on MIS");
   await page.locator(".dialog button.primary", { hasText: "Hand over" }).click();
   if ((await page.locator('select[aria-label="Deal owner"]').inputValue()) === "") throw new Error("no owner");
   await page.locator(".co-tabs button", { hasText: "Comments" }).click();
   await page.locator(".comment", { hasText: "Handed over to" }).waitFor();
+});
+await check("journey: move the deal by tapping a step, set the IC date", async () => {
+  await page.locator(".co-tabs button", { hasText: "Overview" }).click();
+  await page.locator(".jr-step", { hasText: "Term sheet" }).locator(".jr-dot-btn").click();
+  await page.locator(".jr-step.on", { hasText: "Term sheet" }).waitFor();
+  await page.locator(".jr-step", { hasText: "IC" }).locator(".jr-dot-btn").first().click();
+  await page.locator(".jr-step.on", { hasText: "IC" }).waitFor();
+  await page.locator('input[aria-label="IC date"]').fill("2026-12-10");
+  await page.waitForTimeout(300);
+  if ((await page.locator('input[aria-label="IC date"]').inputValue()) !== "2026-12-10") throw new Error("IC date not kept");
+  await page.screenshot({ path: "shots/journey.png" });
 });
 await check("weekly meeting, team feed and funnel have content", async () => {
   await nav("Weekly meeting"); await page.locator(".wk-kpis, .wk-kpi").first().waitFor();

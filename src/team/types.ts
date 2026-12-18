@@ -26,10 +26,11 @@ export const DEFAULT_TEAM: Omit<Member, "createdAt" | "updatedAt">[] = [
   // The admin's sign-in email comes from VITE_ADMIN_EMAIL so it isn't written into the public repo.
   { id: "m-arham", name: "Arham", email: (import.meta.env.VITE_ADMIN_EMAIL as string | undefined) || undefined, role: "admin", active: true },
   { id: "m-reshma", name: "Reshma", role: "member", active: true },
-  { id: "m-raunak", name: "Raunak", role: "member", active: true },
   { id: "m-kevin", name: "Kevin", role: "member", active: true },
-  { id: "m-hargun", name: "Hargun", role: "member", active: true },
 ];
+
+/** No longer on the team: hidden from sign-in and pickers; their past work keeps their name. */
+export const FORMER_MEMBERS = /^(raunak|hargun|sujal)\b/i;
 
 /** Who created and last changed a record. Added to every record the team saves. */
 export interface Stamp { createdBy?: string; updatedBy?: string }

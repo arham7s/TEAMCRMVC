@@ -1,3 +1,4 @@
+import { CompanyJourney, EditActivityModal } from "../team/CompanyJourney";
 import { DealTeamBar } from "../team/DealTeam";
 import { Comments } from "../team/Comments";
 import { evalsForCompany, useStartEvaluation } from "../logic/evals";
@@ -188,6 +189,7 @@ export function CompanyDetailPage() {
   const id = ui.route.companyId ?? "";
   const company = data.companies[id];
   const [editing, setEditing] = useState(false);
+  const [editAct, setEditAct] = useState<{ date: string; kind: EntryKind; entryId: string } | null>(null);
   const [tab, setTab] = useState<"overview" | "timeline" | "notes" | "files" | "followups" | "comments" | "ic">(ui.route.tab === "ic" ? "overview" : ui.route.tab ?? "overview");
   const coComments = Object.values(data.comments ?? {}).filter((c) => c.companyId === id).length;
   const stats = useMemo(() => companyStats(data)[id], [data, id]);
@@ -226,6 +228,9 @@ export function CompanyDetailPage() {
               {ev.status && ev.kind !== "other" && !ev.headline.toLowerCase().includes(ev.status.toLowerCase()) && <Pill tone={ev.tone}>{ev.status}</Pill>}
               {ev.docLink && <a href={ev.docLink} target="_blank" rel="noreferrer noopener" style={{ fontSize: 12.5, display: "inline-flex", gap: 4, alignItems: "center" }}><Icon name="link" size={12} />Document</a>}
               {ev.docFileId && data.files?.[ev.docFileId] && <button className="linklike" onClick={() => openPreview(data.files![ev.docFileId!])} style={{ fontSize: 12.5, display: "inline-flex", gap: 4, alignItems: "center" }}><Icon name="sheet" size={12} />{data.files[ev.docFileId].name}</button>}
+              {/* CHANGED (Deal Desk): edit the activity right here */}
+              {ev.entryId && ev.kind !== "followup" && ev.kind !== "quick" && <button className="btn ghost sm" style={{ height: 24, padding: "0 6px" }} onClick={() => setEditAct({ date: ev.date, kind: ev.kind as EntryKind, entryId: ev.entryId! })}><Icon name="edit" size={12} />Edit</button>}
+              {ev.kind === "followup" && <button className="btn ghost sm" style={{ height: 24, padding: "0 6px" }} onClick={() => setTab("followups")}><Icon name="edit" size={12} />Edit</button>}
               {ev.kind !== "followup" && <button className="btn ghost sm" style={{ height: 24, padding: "0 6px" }} onClick={() => ui.navigate({ page: "log", date: ev.date })}>Open day</button>}
               {/* CHANGED: pass right after this activity */}
               {ev.kind !== "followup" && stage !== "passed" && <button className="btn ghost sm tl-pass" style={{ height: 24, padding: "0 6px" }} onClick={() => passAfter(company, ev.date, (ev.kind === "other" ? ev.label : KIND_META[ev.kind as EntryKind]?.singular) || "activity")} title="Mark the deal passed after this">Pass</button>}
@@ -275,7 +280,9 @@ export function CompanyDetailPage() {
 
       {/* CHANGED: tabs instead of one long page */}
       {/* CHANGED (Deal Desk): owner, whose move, followers and hand-over */}
+      <CompanyJourney c={company} stage={stage} onStage={(st) => stageCtl.change(company, st)} />
       <DealTeamBar c={company} />
+      {editAct && <EditActivityModal {...editAct} company={company} onClose={() => setEditAct(null)} />}
       <div className="co-tabs" role="tablist" aria-label="Company sections">
         {([["overview", "Overview", 0], ["timeline", "Timeline", timeline.length], ["notes", "Notes", coNotes.length], ["files", "Files & deck", coFiles.length], ["followups", "Follow-ups", allFus.length], ["comments", "Comments", coComments]] as const).map(([k, l, n]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}{k !== "overview" && <span className="num">{n}</span>}</button>

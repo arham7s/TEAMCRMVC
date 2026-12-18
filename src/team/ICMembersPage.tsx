@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { useData, useUI } from "../state/AppState";
 import { useTeam } from "./TeamGate";
 import { EditCell } from "./IdeasPage";
+import { DealsSentCell } from "./DealsSent";
 import type { ICMember } from "./types";
 import { writeXlsx } from "./xlsxWrite";
 import { saveFile } from "../lib/download";
@@ -126,16 +127,17 @@ export function ICMembersPage() {
           </div>
           <div className="ideas-grid-wrap card">
             <table className="ideas-grid">
-              <thead><tr>{COLS.map((c) => <th key={c.key} style={{ minWidth: c.width }}>{c.label}</th>)}<th style={{ minWidth: 130 }}>Deals sent</th><th className="ig-act" /></tr></thead>
+              <thead><tr>{COLS.map((c, i) => [<th key={c.key} style={{ minWidth: c.width }}>{c.label}</th>, i === 0 && <th key="ds" style={{ minWidth: 380 }}>Deals sent</th>])}<th className="ig-act" /></tr></thead>
               <tbody>
                 {rows.map((m) => (
                   <tr key={m.id} data-icm={m.id}>
-                    {COLS.map((c) => (
+                    {COLS.map((c, i) => [
                       <td key={c.key} className={c.key === "name" ? "ic-startup-td" : undefined}>
                         <EditCell value={m[c.key]} kind={c.long ? "long" : "text"} readOnly={!team.canEdit} cls={c.key === "name" ? "ic-startup" : undefined} onSave={(v) => void save(m, c.key, v)} />
-                      </td>
-                    ))}
-                    <td className="icm-sent">{(() => { const x = sentTo.get(m.id); return x ? <span title={x.names.join(", ")}><b>{x.sent}</b> sent · {x.replied} replied{x.yes ? ` · ${x.yes} interested` : ""}</span> : <span className="faint">—</span>; })()}</td>
+                      </td>,
+                      // CHANGED: Deals sent sits right after the name so it's visible without scrolling.
+                      i === 0 && <td key="ds" className="icm-sent"><DealsSentCell memberId={m.id} />{(() => { const x = sentTo.get(m.id); return x ? <div className="faint icm-count">{x.sent} sent · {x.replied} replied{x.yes ? ` · ${x.yes} interested` : ""}</div> : null; })()}</td>,
+                    ])}
                     <td className="ig-act">
                       <div className="row" style={{ gap: 2, justifyContent: "flex-end" }}>
                         {m.email && <a className="icon-btn" href={`mailto:${m.email}`} title={`Email ${m.email}`} aria-label={`Email ${m.name}`}><Icon name="mail" size={14} /></a>}

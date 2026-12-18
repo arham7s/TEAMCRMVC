@@ -3,7 +3,7 @@
 v2.0 is rebuilt on the VC WorkLog codebase. The v0.13 source was lost when the build workspace was
 reset, and no copy of the zip could be found. Every VC WorkLog feature is included, with a team layer on top.
 
-Checks: `npm run smoke` runs 61 browser checks in Chrome, all passing. They cover:
+Checks: `npm run smoke` runs 63 browser checks in Chrome, all passing. They cover:
 - sign-in
 - Ideas import, edit, pipeline and pass
 - assigning an action item, then Remind

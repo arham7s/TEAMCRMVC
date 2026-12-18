@@ -2806,3 +2806,45 @@ span.view-tab > button:first-child { padding-right: 4px; }
 .ic-out-name .faint { font-size: 11.5px; }
 .icm-sent { font-size: 12.5px; white-space: nowrap; }
 @media (max-width: 760px) { .ic-out-row { grid-template-columns: auto 1fr; } }
+/* Deals sent cell (IC members) */
+.icm-sent { white-space: normal !important; vertical-align: top; }
+.ds-cell { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.ds-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 4px 2px 9px; border-radius: 999px; background: var(--surface-2, var(--brand-soft)); border: 1px solid var(--border); font-size: 12.5px; }
+.ds-chip .linklike { font-weight: 600; }
+.ds-chip .faint { font-size: 11px; }
+.ds-chip.good { border-color: color-mix(in srgb, var(--good) 45%, transparent); }
+.ds-chip.warn { border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+.ds-chip.bad { opacity: .65; }
+.ds-x { border: 0; background: none; padding: 2px; border-radius: 50%; color: var(--text-3); cursor: pointer; display: inline-flex; }
+.ds-x:hover { background: var(--border); color: var(--text); }
+.ds-add { position: relative; }
+.ds-input { width: 110px; border: 1px dashed var(--border); background: transparent; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12.5px; color: var(--text); }
+.ds-input:focus { outline: none; border-style: solid; border-color: var(--brand); width: 170px; }
+.ds-pop { position: absolute; z-index: 40; top: calc(100% + 4px); left: 0; min-width: 260px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-lg, 0 10px 30px rgba(0,0,0,.12)); padding: 4px; display: flex; flex-direction: column; }
+.ds-pop button { display: flex; align-items: center; gap: 8px; text-align: left; border: 0; background: none; padding: 7px 9px; border-radius: 7px; font: inherit; font-size: 13px; color: var(--text); cursor: pointer; }
+.ds-pop button .faint { margin-left: auto; font-size: 11.5px; }
+.ds-pop button.on, .ds-pop button:hover { background: var(--brand-soft); }
+.icm-count { font-size: 11.5px; margin-top: 4px; }
+/* Deal journey (company page) */
+.journey { padding: 14px 16px 12px; margin-bottom: 12px; overflow-x: auto; }
+.jr-steps { display: grid; grid-template-columns: repeat(7, minmax(84px, 1fr)) minmax(76px, .8fr); min-width: 700px; }
+.jr-step { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.jr-step::before { content: ""; position: absolute; top: 13px; left: -50%; right: 50%; height: 2px; background: var(--border); z-index: 0; }
+.jr-step:first-child::before { display: none; }
+.jr-step.done::before, .jr-step.on:not(.pass)::before { background: var(--brand); }
+.jr-step.pass { border-left: 1px dashed var(--border); margin-left: 6px; }
+.jr-step.pass::before { display: none; }
+.jr-dot-btn { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; border: 0; background: none; cursor: pointer; padding: 0 4px; font: inherit; color: var(--text-2); }
+.jr-dot-btn:disabled { cursor: default; }
+.jr-dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--surface); border: 2px solid var(--border); color: var(--text-3); transition: transform .12s, border-color .12s; }
+.jr-dot-btn:not(:disabled):hover .jr-dot { border-color: var(--brand); transform: scale(1.08); }
+.jr-step.done .jr-dot { background: var(--brand); border-color: var(--brand); color: #fff; }
+.jr-step.on .jr-dot { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 0 0 4px var(--brand-soft); }
+.jr-step.pass.on .jr-dot { background: var(--bad); border-color: var(--bad); box-shadow: 0 0 0 4px color-mix(in srgb, var(--bad) 15%, transparent); }
+.jr-label { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.jr-step.on .jr-label { color: var(--text); }
+.jr-at { font-size: 11px; color: var(--text-3); min-height: 15px; }
+.jr-ic { display: flex; flex-direction: column; align-items: center; font-size: 10.5px; color: var(--text-3); }
+.jr-date { border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; font-size: 11.5px; padding: 1px 4px; width: 118px; }
+.jr-reason { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12.5px; color: var(--text-2); }
+.icm-sent { overflow: visible !important; }
