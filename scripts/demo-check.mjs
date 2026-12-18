@@ -17,6 +17,18 @@ await page.locator("input[type=password]").first().fill("demo123"); await page.l
 await page.locator("form button.primary").click(); await page.locator(".sidebar").waitFor();
 await check("demo loads on its own", async () => { await page.locator(".mydeals").waitFor({ timeout: 20000 }); });
 await page.screenshot({ path: "shots/demo-today.png" });
+await check("quick log: Pre-IC with a link and a PDF", async () => {
+  await page.locator(".qk", { hasText: "Pre-IC" }).click();
+  await page.locator('input[aria-label="Quick log"]').fill("Orbitra Space");
+  await page.locator('input[aria-label="Note link"]').fill("docs.google.com/document/d/demo");
+  await page.locator('input[aria-label="Choose a note file"]').setInputFiles("/tmp/ddfiles/Orbitra-PreIC.pdf");
+  await page.locator(".quicklog-note button", { hasText: "Orbitra-PreIC.pdf" }).waitFor();
+  await page.screenshot({ path: "shots/quicklog-note.png" });
+  await page.locator(".quicklog button.primary", { hasText: "Log" }).click();
+  await page.waitForTimeout(800);
+  if (await page.locator(".quicklog-note button", { hasText: "Orbitra-PreIC.pdf" }).count()) throw new Error("form not cleared");
+  await nav("Files"); await page.getByText("Orbitra-PreIC.pdf").first().waitFor();
+});
 await check("sourcing has rows", async () => { await nav("Sourcing"); await page.locator(".src-grid tbody tr").nth(10).waitFor(); });
 await page.screenshot({ path: "shots/demo-sourcing.png" });
 await check("ideas has rows", async () => { await nav("Ideas"); await page.locator(".ideas-grid tbody tr").nth(4).waitFor(); });

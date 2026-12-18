@@ -4,11 +4,14 @@ import { KIND_META } from "../domain/options";
 import { useData, useUI } from "../state/AppState";
 import { findCompanyByName, suggestCompanies } from "../logic/selectors";
 import { nowTime, todayISO } from "../lib/dates";
-import { uid } from "../lib/text";
+import { normaliseUrl, uid } from "../lib/text";
+import { mimeFor } from "../logic/decks";
+import { formatBytes } from "../logic/files";
 import { Icon } from "./Icon";
 import { DayPicker, dayLabel } from "./DayPicker";
 import { CompanyAvatar, KIND_ICON } from "./primitives";
 
+const NOTE_ACCEPT = ".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.md,.rtf,.odt,.pages";
 const KINDS: EntryKind[] = ["calls", "outreach", "ics", "preIc", "postIc", "other"];
 
 /**
@@ -17,7 +20,7 @@ const KINDS: EntryKind[] = ["calls", "outreach", "ics", "preIc", "postIc", "othe
  * filled in later from the Daily Log.
  */
 export function QuickLogBar() {
-  const { data, appendToLog } = useData();
+  const { data, appendToLog, putFile, mode } = useData();
   const ui = useUI();
   const [kind, setKind] = useState<EntryKind>("calls");
   const [day, setDay] = useState(todayISO());
@@ -27,6 +30,12 @@ export function QuickLogBar() {
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const isTask = kind === "other";
+  // CHANGED (Deal Desk): Pre-/Post-IC notes take the note itself right here — a file or a link.
+  const isNote = kind === "preIc" || kind === "postIc";
+  const [noteLink, setNoteLink] = useState("");
+  const [noteFile, setNoteFile] = useState<File | null>(null);
+  const [noteDone, setNoteDone] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
   const sugg = useMemo(() => (isTask || !text.trim() ? [] : suggestCompanies(data, text, 5)), [data, text, isTask]);
 
   const submit = async (name = text) => {
@@ -43,11 +52,21 @@ export function QuickLogBar() {
       kind === "calls" ? { ...base, companyId: cid, meetingType: "intro" }
       : kind === "ics" ? { ...base, companyId: cid, icType: "ic", decision: "pending" }
       : kind === "outreach" ? { ...base, companyId: cid, channel: "email", status: "sent" }
-      : kind === "preIc" || kind === "postIc" ? { ...base, companyId: cid, status: "started" }
+      : kind === "preIc" || kind === "postIc" ? { ...base, companyId: cid, status: noteDone ? "completed" : "started", docLink: noteLink.trim() ? normaliseUrl(noteLink) : undefined, docFileId: noteFile ? uid("f") : undefined }
       : { ...base, title: v, category: "other", status: "completed" };
     try {
       await appendToLog(day, (l) => ({ ...l, [kind]: [...(l[kind] as AnyEntry[]), entry] }), company ? [company] : []);
       ui.toast(`${KIND_META[kind].singular} logged${company ? ` — ${company.name}` : ""}${day !== todayISO() ? ` for ${dayLabel(day)}` : ""}`);
+      const fid = (entry as { docFileId?: string }).docFileId;
+      if (isNote && noteFile && fid && company) {
+        const max = mode === "firebase" ? 20 * 1024 * 1024 : 2 * 1024 * 1024;
+        if (noteFile.size > max) ui.toast(`“${noteFile.name}” is ${formatBytes(noteFile.size)}. Files can be up to ${formatBytes(max)} — add a link instead.`);
+        else {
+          try { await putFile({ id: fid, kind: "file", tag: kind, name: noteFile.name, mime: mimeFor(noteFile.name, noteFile.type) ?? noteFile.type ?? undefined, companyId: company.id, createdAt: now, updatedAt: now }, new Uint8Array(await noteFile.arrayBuffer())); ui.toast(`${noteFile.name} attached to ${company.name}`); }
+          catch (e) { ui.toast(`Upload failed: ${(e as Error).message || "try again"}`); }
+        }
+      }
+      setNoteLink(""); setNoteFile(null); setNoteDone(false);
       setText(""); setActive(0);
       inputRef.current?.focus();
     } finally { setBusy(false); }
@@ -88,6 +107,15 @@ export function QuickLogBar() {
           </div>
         )}
       </div>
+      {isNote && (
+        <div className="quicklog-note">
+          <label className="qn-link"><Icon name="link" size={14} /><input value={noteLink} onChange={(e) => setNoteLink(e.target.value)} placeholder="Paste a Google Doc / Drive / Notion link (optional)" aria-label="Note link" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void submit(); } }} /></label>
+          <button className={`btn sm ${noteFile ? "soft" : ""}`} onClick={() => fileRef.current?.click()} title="PDF, Word, PowerPoint…"><Icon name="upload" size={13} />{noteFile ? noteFile.name.length > 28 ? noteFile.name.slice(0, 26) + "…" : noteFile.name : "Attach PDF / Doc"}</button>
+          {noteFile && <button className="btn ghost sm icon-only" aria-label="Remove file" onClick={() => setNoteFile(null)}><Icon name="x" size={13} /></button>}
+          <input ref={fileRef} type="file" hidden accept={NOTE_ACCEPT} aria-label="Choose a note file" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setNoteFile(f); }} />
+          <label className="qn-done"><input type="checkbox" checked={noteDone} onChange={(e) => setNoteDone(e.target.checked)} />Completed</label>
+        </div>
+      )}
       <div className="quicklog-hint row between wrap">
         <span>Saved to {day === todayISO() ? "today’s" : `${dayLabel(day)}’s`} log with defaults · <button className="linklike" onClick={() => ui.navigate({ page: "log", date: day })}>add details in Daily Log</button></span>
         <button className="btn soft sm" onClick={() => window.dispatchEvent(new Event("vcworklog:braindump"))}><Icon name="quick" size={13} />Brain dump your whole day<span className="kbd">B</span></button>

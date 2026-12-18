@@ -2848,3 +2848,10 @@ span.view-tab > button:first-child { padding-right: 4px; }
 .jr-date { border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; font-size: 11.5px; padding: 1px 4px; width: 118px; }
 .jr-reason { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12.5px; color: var(--text-2); }
 .icm-sent { overflow: visible !important; }
+/* Quick log: Pre-/Post-IC note attachments */
+.quicklog-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; animation: qnIn .15s ease-out; }
+@keyframes qnIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+.qn-link { flex: 1 1 320px; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text-3); }
+.qn-link:focus-within { border-color: var(--brand); }
+.qn-link input { flex: 1; border: 0; outline: none; background: none; font: inherit; font-size: 13.5px; color: var(--text); min-width: 0; }
+.qn-done { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); cursor: pointer; }
